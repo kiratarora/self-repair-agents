@@ -16,7 +16,8 @@ if __package__ in (None, ""):
 
 from scripts.common import CONDITIONS, BASELINE, DEFAULT_TEST_SPLIT, ROOT, TEST_SPLITS, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
 from scripts.evaluate_run import EVALUATORS, evaluation_folder
-from scripts.freeze_scaffolding import comparison_dataset, test_inputs
+from scripts.freeze_scaffolding import comparison_dataset, frozen_path, test_inputs
+from scripts.prepare_repair_workspace import baseline_evidence, repair_evidence
 
 ALL_CONDITIONS = (BASELINE, *CONDITIONS)
 ASSETS = {"/": ("index.html", "text/html"), "/results": ("index.html", "text/html"),
@@ -126,6 +127,19 @@ class Console:
             row["exchanges"] = [{**item, "answer": answers_by_id.get(item["id"])} for item in questions]
         return row
 
+    def scored_repair_feedback(self):
+        frozen = frozen_path(self.root, False)
+        for filename in ("manifest.json", "trajectory_only.json", "control.json"):
+            receipt = frozen / filename
+            if receipt.is_file():
+                run_id = read_json(receipt)["baseline_run_id"]
+                break
+        else:
+            raise ValueError("Choose the Baseline run for the comparison first by freezing Control")
+        trajectory, metadata = baseline_evidence(self.root, False, run_id)
+        packet = repair_evidence(self.root, "trajectory_and_scores", False, trajectory, metadata)
+        return packet["evaluation_results.json"]
+
     def overview(self):
         runs = []
         for condition in ALL_CONDITIONS:
@@ -136,7 +150,12 @@ class Console:
                     continue
         with self.lock:
             jobs = [dict(job) for job in self.jobs.values()]
-        return {"runs": sorted(runs, key=lambda row: row["started"], reverse=True),
+        try:
+            self.scored_repair_feedback()
+            feedback_available = True
+        except (OSError, ValueError, KeyError):
+            feedback_available = False
+        return {"repair_feedback_available": feedback_available, "runs": sorted(runs, key=lambda row: row["started"], reverse=True),
                 "jobs": jobs, "key_source": configured_api_key(self.root)[0],
                 "task_model": read_json(self.root / "config.json")["model"],
                 "judge_model": read_json(self.root / "evaluator/config.json")["model"],
@@ -225,11 +244,13 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_port
         return self.headers.get("Host") in {f"127.0.0.1:{port}", f"localhost:{port}"}
 
-    def respond(self, status, data, kind="application/json"):
-        body = json.dumps(data).encode() if kind == "application/json" else data
+    def respond(self, status, data, kind="application/json", filename=None):
+        body = json.dumps(data).encode() if not isinstance(data, bytes) else data
         self.send_response(status)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        if filename:
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy",
@@ -247,6 +268,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, (ROOT / "web" / file).read_bytes(), kind)
             if url.path == "/api/overview":
                 return self.respond(200, self.server.console.overview())
+            if url.path == "/api/repair-feedback":
+                return self.respond(200, self.server.console.scored_repair_feedback(),
+                                    filename="repair_feedback.json")
             if url.path == "/api/run":
                 params = parse_qs(url.query)
                 condition, mode, run_id = (params.get(key, [""])[0] for key in ("condition", "mode", "id"))

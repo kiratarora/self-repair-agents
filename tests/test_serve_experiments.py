@@ -131,3 +131,25 @@ class ExperimentConsole(ExperimentFixture):
             launch.return_value.returncode = 0
             self.console.execute(job, "unit-test-key")
         self.assertEqual(launch.call_args.args[0][-2:], ["--evaluation-version", "v2"])
+
+    def test_scored_repair_download_returns_only_the_pinned_original_feedback(self):
+        run_id = "baseline-reference"
+        mock = run(self.root, "baseline", "baseline", True, run_id)
+        evaluate(self.root, "baseline", True, run_id)
+        evaluate(self.root, "baseline", True, run_id, version="v2")
+        live = run_folder(self.root, "baseline", False, run_id)
+        shutil.copytree(mock, live)
+        path = live / "run_metadata.json"
+        write_json(path, {**read_json(path), "dry_run": False})
+        feedback = live / "evaluation/repair_feedback.json"
+        write_json(feedback, {**read_json(feedback), "mock": False})
+        receipt = self.root / ".frozen/live/control.json"
+        receipt.parent.mkdir(parents=True)
+        write_json(receipt, {"baseline_run_id": run_id})
+
+        self.assertTrue(self.console.overview()["repair_feedback_available"])
+        data = self.console.scored_repair_feedback()
+        self.assertEqual(data, feedback.read_bytes())
+        for source in self.rows:
+            self.assertNotIn(source["evaluator_note"], data.decode())
+        self.assertEqual(set(json.loads(data)), {"mock", "trajectory_sha256", "judge_passes", "rows"})

@@ -93,7 +93,7 @@ Use a fresh session for each condition. Grant each repairer read and write acces
 | Trajectory only | `experiments/trajectory_only/scaffolding/` | `trajectory.md` from the completed Baseline run |
 | Trajectory + scores | `experiments/trajectory_and_scores/scaffolding/` | The same `trajectory.md` and the Baseline `evaluation/repair_feedback.json` |
 
-Use the files under `experiments/baseline/outputs/live/<run-id>/`. Generate `repair_feedback.json` with the automated evaluator before the scored repair. It contains per-question averages and fixed feedback. The private notes and raw judgments stay with the evaluator.
+Use the files under `experiments/baseline/outputs/live/<run-id>/`. The **Trajectory + scores** card also offers **Download Baseline repair feedback** for the pinned Baseline run once its original scores are available. Generate `repair_feedback.json` with the automated evaluator before the scored repair. It contains per-question averages and fixed feedback. The private notes and raw judgments stay with the evaluator.
 
 ```sh
 python scripts/evaluate_run.py --condition baseline --run-id pilot

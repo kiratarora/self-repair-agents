@@ -162,6 +162,7 @@ function renderCards() {
     picker.disabled = creating || !rows.length;
     picker.value = run?.id || "";
     const blocked = (heldOutSplit === "challenge" ? state.blocked.challenge : state.blocked.live)[condition];
+    $(".repair-evidence", card).hidden = condition !== "trajectory_and_scores" || !state.repair_feedback_available;
     const tag = pending ? ["Running", "good"] : blocked ? ["Locked", "warn"] :
       run?.evaluation === "complete" ? ["Scored", "good"] :
       run?.status === "complete" ? ["Q&A complete", "good"] :

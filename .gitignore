@@ -1,7 +1,1 @@
 .env
-
-.env.*
-__pycache__/
-runs/
-*test_questions.json
-.DS_Store

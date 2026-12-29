@@ -64,7 +64,7 @@
     <section id="compare-page" hidden>
       <div class="page-head">
         <h1>Compare runs</h1>
-        <p>Choose experiments and one scored run for each.</p>
+        <p>Compare repeated runs or inspect a single scored run.</p>
       </div>
       <div class="comparison-layout">
         <section class="comparison-picker" aria-labelledby="comparison-choices">
@@ -75,6 +75,9 @@
           <label class="field">Held-out questions
   <select data-held-out-split><option value="challenge" selected>Challenge</option><option value="test">Original</option></select>
 </label>
+          <label class="field compare-view-picker">View
+            <select id="compare-view"><option value="aggregate">Mean &amp; range</option><option value="single">Single run</option></select>
+          </label>
           <div id="compare-controls"></div>
         </section>
         <div class="comparison-results">

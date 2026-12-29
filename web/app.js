@@ -41,6 +41,8 @@ let trackedJob;
 let currentDetail;
 let evaluationVersion = "v2";
 let heldOutSplit = "challenge";
+let compareView = "aggregate";
+const comparisonRunLimit = 3;
 const datasetNames = {baseline: "Baseline questions", test: "Original held-out", challenge: "Challenge"};
 
 function metricLabels(version = evaluationVersion) {
@@ -343,7 +345,20 @@ function compareRun(condition, runs = scoredRuns(condition)) {
   return runs.find(run => run.id === compareSelected.get(condition)) || runs[0];
 }
 
+function compareStatistics(runs, metric) {
+  const values = runs.map(run => run.scores?.[metric]).filter(value =>
+    Number.isFinite(value) && value >= 0 && value <= 1);
+  if (!values.length) return null;
+  return {
+    count: values.length,
+    mean: values.reduce((sum, value) => sum + value, 0) / values.length,
+    min: Math.min(...values),
+    max: Math.max(...values),
+  };
+}
+
 function renderCompare() {
+  if (!state) return;
   const controls = $("#compare-controls");
   const groups = [];
   for (const [condition, name] of Object.entries(names)) {
@@ -360,10 +375,20 @@ function renderCompare() {
     label.append(checkbox, color, node("span", name));
     choice.append(label);
 
+    let select;
     if (!runs.length) {
       choice.append(node("p", "No scored runs yet", "compare-unavailable"));
+    } else if (compareView === "aggregate") {
+      const recent = runs.slice(0, comparisonRunLimit);
+      const details = node("details", undefined, "compare-run-list");
+      const total = recent.length;
+      details.append(node("summary", `${total} scored ${total === 1 ? "run" : "runs"} included`));
+      const list = node("ul");
+      for (const run of recent) list.append(node("li", savedRunLabel(run)));
+      details.append(list);
+      choice.append(details);
     } else {
-      const select = node("select");
+      select = node("select");
       select.setAttribute("aria-label", `Scored run for ${name}`);
       select.disabled = !checkbox.checked;
       select.append(...runs.map(run => new Option(savedRunLabel(run), run.id)));
@@ -372,13 +397,13 @@ function renderCompare() {
         compareSelected.set(condition, select.value);
         renderCharts();
       });
-      checkbox.addEventListener("change", () => {
-        compareIncluded.set(condition, checkbox.checked);
-        select.disabled = !checkbox.checked;
-        renderCharts();
-      });
       choice.append(select);
     }
+    checkbox.addEventListener("change", () => {
+      compareIncluded.set(condition, checkbox.checked);
+      if (select) select.disabled = !checkbox.checked;
+      renderCharts();
+    });
     groups.push(choice);
   }
   controls.replaceChildren(...groups);
@@ -386,15 +411,21 @@ function renderCompare() {
 }
 
 function renderCharts() {
-  const runs = Object.keys(names)
+  const aggregate = compareView === "aggregate";
+  const groups = Object.keys(names)
     .filter(condition => compareIncluded.get(condition) !== false)
-    .map(condition => compareRun(condition))
-    .filter(Boolean);
+    .map(condition => ({
+      condition,
+      runs: aggregate ? scoredRuns(condition).slice(0, comparisonRunLimit) :
+        [compareRun(condition)].filter(Boolean),
+    }))
+    .filter(group => group.runs.length);
   const charts = $("#compare-charts");
-  $("#compare-status").textContent = runs.length
-    ? `Showing ${runs.length} selected ${runs.length === 1 ? "run" : "runs"}`
+  $("#compare-status").textContent = groups.length
+    ? aggregate ? "Latest 3 scored runs per condition when available. Range shows the lowest and highest scores." :
+      `Showing ${groups.length} selected ${groups.length === 1 ? "run" : "runs"}`
     : "";
-  if (!runs.length) {
+  if (!groups.length) {
     const hasScores = Object.keys(names).some(condition => scoredRuns(condition).length);
     charts.replaceChildren(node("p", hasScores ? "Select an experiment to see its scores." :
       "Run an evaluation to see scores here.", "empty"));
@@ -410,24 +441,35 @@ function renderCharts() {
   const format = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
   charts.replaceChildren(...Object.entries(metricLabels()).map(([metric, title]) => {
     const figure = node("figure", undefined, "metric-chart");
+    figure.dataset.view = compareView;
     const caption = node("figcaption");
     caption.append(node("h2", title), node("p", descriptions[metric]));
     const rows = node("ul", undefined, "chart-rows");
-    for (const run of runs) {
+    for (const {condition, runs} of groups) {
       const row = node("li", undefined, "chart-row");
-      const value = run.scores[metric];
-      const valid = Number.isFinite(value) && value >= 0 && value <= 1;
-      const label = node("span", names[run.condition], "chart-label");
+      const statistics = compareStatistics(runs, metric);
+      const label = node("span", names[condition], "chart-label");
+      if (aggregate) {
+        const count = statistics?.count || 0;
+        label.append(node("small", `${count} ${count === 1 ? "run" : "runs"}`, "chart-count"));
+      }
       const barSlot = node("span", undefined, "chart-slot");
       barSlot.setAttribute("aria-hidden", "true");
-      if (valid) {
+      if (statistics) {
         const bar = node("progress");
-        bar.dataset.condition = run.condition;
+        bar.dataset.condition = condition;
         bar.max = 1;
-        bar.value = value;
+        bar.value = statistics.mean;
         barSlot.append(bar);
       }
-      row.append(label, barSlot, node("strong", valid ? format.format(value) : "—", "chart-value"));
+      const value = node("span", undefined, "chart-value");
+      value.append(node("strong", statistics ? format.format(statistics.mean) : "—"));
+      if (aggregate) {
+        const range = statistics?.count > 1 ?
+          `${format.format(statistics.min)}–${format.format(statistics.max)}` : "—";
+        value.append(node("small", `Range ${range}`, "chart-range"));
+      }
+      row.append(label, barSlot, value);
       rows.append(row);
     }
     const axis = node("div", undefined, "chart-axis");
@@ -522,6 +564,10 @@ $(isCompare ? "#compare-nav" : isResults ? "#results-nav" : "#run-nav").setAttri
 $(`#${page}-page`).hidden = false;
 if (isCompare) {
   $("#compare-status").textContent = "Loading scored runs…";
+  $("#compare-view").addEventListener("change", event => {
+    compareView = event.target.value;
+    renderCompare();
+  });
 } else if (isResults) {
   for (const [value, label] of Object.entries(names)) $("#filter-condition").add(new Option(label, value));
   $("#filter-condition").addEventListener("change", renderResults);

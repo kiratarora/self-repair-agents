@@ -149,3 +149,13 @@ dialog::backdrop{background:#101e33a1}
 .repair-evidence{border-top:1px solid var(--line);margin-top:13px;padding-top:12px}
 .repair-evidence a{display:inline-flex;align-items:center;text-decoration:none}
 .repair-evidence p{color:var(--muted);font-size:.875rem;margin-top:6px}
+
+.compare-view-picker{margin-top:10px}
+.compare-run-list{margin:4px 0 0 24px;color:var(--muted);font-size:.85rem}
+.compare-run-list summary{cursor:pointer}
+.compare-run-list ul{padding-inline-start:20px;margin:5px 0 0}
+.metric-chart[data-view=aggregate]{--chart-score: 125px}
+.metric-chart[data-view=aggregate] .chart-rows{gap:12px}
+.chart-count,.chart-range{display:block;color:var(--muted);margin-top:3px;font-size:.75rem}
+.chart-range{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:500px){.metric-chart[data-view=aggregate]{--chart-score: 98px}.chart-range{font-size:.7rem}}

@@ -24,7 +24,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Set the desired model in `config.json` before the initial run. The default is the dated `gpt-4o-mini-2024-07-18` snapshot. The protocol fixes the rolling window at three completed exchanges and the dataset size at 15.
+Set the desired model in `config.json` before the initial run. The default is GPT-6 Luna (`gpt-6-luna`). OpenAI currently lists this model without a dated snapshot. The runner records the model identifier returned by the API for each live turn. The protocol fixes the rolling window at three completed exchanges and the dataset size at 15.
 
 Export `OPENAI_API_KEY` from your secret manager or your shell. A shell-compatible local `.env` can be sourced as shown below. Use `.env.example` as a template. Keep the real key out of the repository and both repair workspaces.
 

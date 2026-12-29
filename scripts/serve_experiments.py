@@ -15,6 +15,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.common import CONDITIONS, BASELINE, ROOT, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
+from scripts.evaluate_run import EVALUATORS, evaluation_folder
 from scripts.freeze_scaffolding import comparison_dataset, test_inputs
 
 ALL_CONDITIONS = (BASELINE, *CONDITIONS)
@@ -79,25 +80,35 @@ class Console:
             return str(error)
         return None
 
-    def read_run(self, condition, run_id, detail=False):
+    def read_run(self, condition, run_id, detail=False, version="v1"):
         folder = run_folder(self.root, condition, False, run_id)
         metadata = read_json(folder / "run_metadata.json")
         if metadata["dry_run"]:
             raise ValueError("The web console shows live runs only.")
         answers = optional_json(folder / "answers.json")
-        judge = optional_json(folder / "evaluation/judgments.json")
-        summary = optional_json(folder / "evaluation/summary.json") if judge.get("status") == "complete" else {}
+        ready = bool(metadata.get("answers_sha256") and metadata["status"] == "complete")
+        evaluations = {}
+        for name in EVALUATORS:
+            directory = evaluation_folder(folder, name)
+            judge = optional_json(directory / "judgments.json")
+            summary = optional_json(directory / "summary.json") if judge.get("status") == "complete" else {}
+            evaluations[name] = {
+                "evaluation": judge.get("status", "ready" if ready else "pending"),
+                "judgments": len(judge.get("judgments", [])),
+                "scores": summary.get("mean_scores"),
+                "evaluation_error": failure_message(judge.get("error")),
+                "judge_model": summary.get("judge_config", {}).get("model"),
+            }
+            if detail and name == version:
+                evaluations[name]["evaluation_rows"] = summary.get("rows", [])
         row = {"condition": condition, "dry": False, "id": run_id,
                "model": metadata["model"], "started": metadata["start_time"],
                "status": metadata["status"], "answers": len(answers),
-               "evaluation": judge.get("status", "ready" if metadata.get("answers_sha256") and
-                                       metadata["status"] == "complete" else "pending"),
-               "judgments": len(judge.get("judgments", [])),
-               "scores": summary.get("mean_scores"), "calls": metadata.get("api_calls", 0),
-               "tokens_in": metadata.get("input_tokens", 0), "tokens_out": metadata.get("output_tokens", 0)}
+               "calls": metadata.get("api_calls", 0),
+               "tokens_in": metadata.get("input_tokens", 0), "tokens_out": metadata.get("output_tokens", 0),
+               "evaluation_version": version, "evaluations": evaluations, **evaluations[version]}
         errors = metadata.get("errors", [])
         row["run_error"] = failure_message(errors[-1]) if errors else None
-        row["evaluation_error"] = failure_message(judge.get("error"))
         if detail:
             questions = []
             try:
@@ -111,8 +122,6 @@ class Console:
                 pass
             answers_by_id = {item["id"]: item["answer"] for item in answers}
             row["exchanges"] = [{**item, "answer": answers_by_id.get(item["id"])} for item in questions]
-            row["evaluation_rows"] = summary.get("rows", [])
-            row["judge_model"] = summary.get("judge_config", {}).get("model")
         return row
 
     def overview(self):
@@ -159,15 +168,20 @@ class Console:
         else:
             if not (folder / "run_metadata.json").is_file():
                 raise ValueError("Complete a Q&A run before evaluating.")
-            if self.read_run(condition, run_id)["evaluation"] != "ready":
-                raise ValueError("Evaluation requires a completed, unevaluated Q&A run with structured answers.")
-            if (folder / "evaluation").exists():
-                raise ValueError("This run already has an evaluation directory.")
+            version = payload.get("evaluation_version", "v1")
+            if not isinstance(version, str) or version not in EVALUATORS:
+                raise ValueError("Choose evaluation version v1 or v2")
+            if self.read_run(condition, run_id, version=version)["evaluation"] != "ready":
+                raise ValueError("This evaluation requires a completed Q&A run and no prior evaluation of this version.")
+            if evaluation_folder(folder, version).exists():
+                raise ValueError("This run already has an evaluation directory for that version.")
         ensure_openai_sdk()
         with self.lock:
             if any(job["status"] == "running" for job in self.jobs.values()):
                 raise ValueError("Another job is running. Wait for it to finish.")
             job = {"condition": condition, "dry": False, "id": run_id, "action": action, "status": "running"}
+            if action == "evaluate":
+                job["evaluation_version"] = version
             self.jobs[(condition, run_id)] = job
             Thread(target=self.execute, args=(job, key), daemon=True).start()
             return dict(job)
@@ -178,6 +192,8 @@ class Console:
             script = "run_experiment.py" if job["action"] == "run" else "evaluate_run.py"
             args = [sys.executable, str(ROOT / "scripts" / script),
                     "--condition", job["condition"], "--run-id", job["id"]]
+            if job["action"] == "evaluate":
+                args.extend(("--evaluation-version", job["evaluation_version"]))
             env = os.environ.copy()
             if key:
                 env["OPENAI_API_KEY"] = key
@@ -226,7 +242,10 @@ class Handler(BaseHTTPRequestHandler):
                 condition, mode, run_id = (params.get(key, [""])[0] for key in ("condition", "mode", "id"))
                 if condition not in ALL_CONDITIONS or mode != "live":
                     raise ValueError("Invalid condition or mode.")
-                return self.respond(200, self.server.console.read_run(condition, run_id, True))
+                version = params.get("evaluation_version", ["v1"])[0]
+                if version not in EVALUATORS:
+                    raise ValueError("Invalid evaluation version.")
+                return self.respond(200, self.server.console.read_run(condition, run_id, True, version))
             self.respond(404, {"error": "Page not found."})
         except FileNotFoundError:
             self.respond(404, {"error": "Run record not found."})

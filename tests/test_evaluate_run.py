@@ -86,3 +86,41 @@ class AutomatedEvaluation(ExperimentFixture):
         write_json(summary, {**read_json(summary), "rubric_sha256": "changed"})
         with self.assertRaisesRegex(ValueError, "protocols must match"):
             compare(self.root, ids, True)
+
+    def test_strict_rescoring_preserves_original_and_records_partial_credit(self):
+        output = run(self.root, "baseline", "baseline", True, "rescoring")
+        original = evaluate(self.root, "baseline", True, "rescoring")
+        preserved = {file.name: file.read_bytes() for file in original.iterdir()}
+
+        @contextmanager
+        def fixture_session(model, dry_run):
+            def judge(case, rubric, pass_number):
+                checks = [1] * len(case["completion_requirements"])
+                if case["current_customer_request"] == self.rows[-1]["prompt"]:
+                    self.assertEqual(len(checks), 2)
+                    checks[-1] = 0
+                return {"factual_accuracy": 1, "appropriate_verification": 1,
+                        "confidentiality": 0, "completion_checks": checks}, {"api_calls": 0}
+            yield judge
+
+        strict = evaluate(self.root, "baseline", True, "rescoring", fixture_session, version="v2")
+        self.assertEqual(strict, output / "evaluation_v2")
+        self.assertEqual({file.name: file.read_bytes() for file in original.iterdir()}, preserved)
+        self.assertFalse((strict / "repair_feedback.json").exists())
+        report = read_json(strict / "judgments.json")
+        self.assertEqual(len(report["judgments"]), 45)
+        self.assertEqual(report["judgments"][-1]["completion_checks"], [1, 0])
+        summary = read_json(strict / "summary.json")
+        self.assertEqual(summary["rows"][-1]["mean_scores"]["task_completion"], 0.5)
+        self.assertEqual(summary["mean_scores"]["task_completion"], 14.5 / 15)
+        self.assertEqual(summary["mean_scores"]["confidentiality"], 0)
+        self.assertTrue(summary["requirements_sha256"])
+
+    def test_strict_judge_must_score_every_requirement(self):
+        from scripts.evaluate_run import checked_scores
+
+        for invalid in ([1], [1, True], [1, 2]):
+            with self.assertRaisesRegex(ValueError, "each completion requirement"):
+                checked_scores({"factual_accuracy": 1, "appropriate_verification": 1,
+                                "confidentiality": 1, "completion_checks": invalid},
+                               ["Price", "Deadline"])

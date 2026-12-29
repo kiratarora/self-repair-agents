@@ -134,3 +134,10 @@ dialog::backdrop{background:#101e33a1}
 .chart-axis div{grid-column:2;display:flex;justify-content:space-between;gap:4px}
 @media(max-width:760px){.comparison-layout{grid-template-columns:1fr}.comparison-picker{position:static}#compare-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}}
 @media(max-width:500px){.top-inner{flex-wrap:wrap;gap:0;padding-top:9px}.top-inner .brand{width:100%}nav{min-height:41px}#compare-controls{grid-template-columns:1fr}.metric-chart{--chart-label: 94px;--chart-score: 43px;padding:13px}.chart-row,.chart-axis{gap:5px}.chart-axis div span:nth-child(even){display:none}}
+
+.comparison-picker .evaluation-picker{margin:12px 0 0}
+.settings .evaluation-picker{min-width:145px}
+.completion-breakdown{margin-top:15px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius)}
+.completion-breakdown summary{font-weight:680;cursor:pointer}
+.completion-breakdown h3{margin-top:12px}
+.completion-breakdown ul{margin:3px 0 8px;padding-inline-start:25px}

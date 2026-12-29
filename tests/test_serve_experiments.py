@@ -108,3 +108,26 @@ class ExperimentConsole(ExperimentFixture):
             self.assertEqual(self.console.overview()["key_source"], "environment")
             self.console.start({**approved, "id": "environment"})
             self.assertEqual(thread.call_args.kwargs["args"][1], "environment-test-key")
+
+    def test_completed_original_run_can_launch_strict_evaluation(self):
+        mock = run(self.root, "baseline", "baseline", True, "scored")
+        evaluate(self.root, "baseline", True, "scored")
+        live = run_folder(self.root, "baseline", False, "scored")
+        shutil.copytree(mock, live)
+        path = live / "run_metadata.json"
+        write_json(path, {**read_json(path), "dry_run": False})
+        row = self.console.read_run("baseline", "scored")
+        self.assertEqual(row["evaluations"]["v1"]["evaluation"], "complete")
+        self.assertEqual(row["evaluations"]["v2"]["evaluation"], "ready")
+        approved = {"condition": "baseline", "id": "scored", "action": "evaluate",
+                    "confirm_live": True, "api_key": "unit-test-key"}
+        with patch("scripts.serve_experiments.ensure_openai_sdk"), patch(
+            "scripts.serve_experiments.Thread"
+        ):
+            with self.assertRaisesRegex(ValueError, "no prior evaluation"):
+                self.console.start({**approved, "evaluation_version": "v1"})
+            job = self.console.start({**approved, "evaluation_version": "v2"})
+        with patch("scripts.serve_experiments.subprocess.run") as launch:
+            launch.return_value.returncode = 0
+            self.console.execute(job, "unit-test-key")
+        self.assertEqual(launch.call_args.args[0][-2:], ["--evaluation-version", "v2"])

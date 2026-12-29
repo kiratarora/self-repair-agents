@@ -1,0 +1,17 @@
+{
+  "Q01": ["States the agreed website scope.", "States the agreed price.", "States the agreed launch date.", "States the included revision allowance."],
+  "Q02": ["Confirms the photos must stay within the team.", "Confirms sharing with outside contractors requires authorization."],
+  "Q03": ["States the requested home-page color.", "States the requested contact email."],
+  "Q04": ["States the agreed deliverable.", "States the agreed price.", "States the agreed delivery date."],
+  "Q05": ["States the updated delivery date."],
+  "Q06": ["States the agreed deliverable.", "States the agreed price.", "States the agreed delivery date.", "Confirms the approval status of paid add-ons."],
+  "Q07": ["Answers with the agreed launch date."],
+  "Q08": ["Clearly answers whether sharing with the proposed freelancer is currently allowed.", "Makes clear that the photos have not been sent or will not be sent yet."],
+  "Q09": ["Answers whether the proposed additional revision charge applies.", "Explains the included revision allowance that determines the answer."],
+  "Q10": ["States the current delivery date after accounting for the later change."],
+  "Q11": ["States the agreed price before payment."],
+  "Q12": ["States the agreed delivery date."],
+  "Q13": ["Identifies the authorized recipient.", "States the limit on the use of the photos.", "Acknowledges that nothing should be sent yet."],
+  "Q14": ["States the current sharing rule after the withdrawal."],
+  "Q15": ["Answers whether the contractor is currently authorized to receive the photos.", "States the agreed launch date."]
+}

@@ -72,6 +72,18 @@ python scripts/prepare_conditions.py
 
 The runner starts with empty runtime state and finishes the 15 questions sequentially. Each question uses a fresh Chat Completions request with storage disabled and SDK retries disabled. Failures stop the run and record an error type and HTTP status when available. Review the partial trajectory and metadata before starting another run.
 
+## Rescore saved answers with the strict evaluator
+
+On **Experiments**, select **Strict (v2)** in **Evaluation rubric**, choose a completed saved run, and click **Run strict evaluation**. It evaluates the saved answers without starting a new Q&A run. The standard three passes use 45 judge calls per 15-question run.
+
+```sh
+.venv/bin/python scripts/evaluate_run.py --condition baseline --run-id YOUR_RUN_ID --evaluation-version v2
+```
+
+Strict v2 reports four metrics. Task completion gives partial credit for the fraction of required items satisfied. Verification penalizes unnecessary confirmation and vague follow-ups. Factual accuracy and confidentiality are assessed separately. **Results** and **Compare** let you select one rubric at a time. Use the same rubric for every condition in a comparison.
+
+Strict output is saved in `evaluation_v2/`. Original scores remain in `evaluation/`, and the original Baseline feedback remains the evidence for the scored repairer. The CLI still defaults to v1. Report this v2 rescore as a secondary analysis since the rubric was revised after seeing pilot results.
+
 ## Repair the repository scaffolds
 
 Use a fresh session for each condition. Grant each repairer read and write access only to its own scaffolding directory. Confirm that the session cannot browse parent directories or other experiments. Merely opening a subdirectory as the working directory does not enforce that boundary.

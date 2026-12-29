@@ -39,6 +39,20 @@ let keyChoice;
 let refreshNumber = 0;
 let trackedJob;
 let currentDetail;
+let evaluationVersion = "v2";
+
+function metricLabels(version = evaluationVersion) {
+  return version === "v2" ? {...metrics, confidentiality: "Confidentiality"} : metrics;
+}
+
+function evaluationName(version = evaluationVersion) {
+  return version === "v2" ? "Strict (v2)" : "Original (v1)";
+}
+
+function usingEvaluation(run, version = evaluationVersion) {
+  const evaluation = run.evaluations[version];
+  return {...run, ...evaluation, evaluation_version: version};
+}
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -87,7 +101,7 @@ function badge(label, tone = "") {
 }
 
 function runRows(condition) {
-  return (state?.runs || []).filter(row => row.condition === condition && !row.dry);
+  return (state?.runs || []).filter(row => row.condition === condition && !row.dry).map(row => usingEvaluation(row));
 }
 
 function activeRun(condition) {
@@ -167,7 +181,8 @@ function renderCards() {
     buttons.qa.disabled = !run?.answers;
     buttons.scores.disabled = run?.evaluation !== "complete";
     buttons.run.textContent = pending?.action === "run" ? "Running Q&A…" : "Start new Q&A run";
-    buttons.evaluate.textContent = pending?.action === "evaluate" ? "Evaluating…" : "Run evaluation";
+    buttons.evaluate.textContent = pending?.action === "evaluate" ? "Evaluating…" :
+      evaluationVersion === "v2" ? "Run strict evaluation" : "Run original evaluation";
   }
 }
 
@@ -189,7 +204,8 @@ async function refresh() {
       if (found && found.status !== "running") {
         const action = found.action === "run" ? "Q&A run" : "Evaluation";
         const run = state.runs.find(row => row.condition === found.condition && row.id === found.id);
-        const detail = (found.action === "run" ? run?.run_error : run?.evaluation_error) ||
+        const detail = (found.action === "run" ? run?.run_error :
+          run?.evaluations[found.evaluation_version]?.evaluation_error) ||
           "Check the server setup and try again.";
         message(found.status === "complete" ? `${action} completed for ${names[found.condition]}.`
           : `${action} stopped for ${names[found.condition]}. ${detail}`,
@@ -225,12 +241,15 @@ async function launch(condition, action, row) {
   }
   if (!window.confirm(action === "run"
       ? "Run this condition with your OpenAI API credits?"
-      : "Run the evaluator with your OpenAI API credits?")) return;
+      : `Run the ${evaluationName()} evaluator with your OpenAI API credits?`)) return;
   active = true;
   renderCards();
   try {
     const payload = {condition, action, dry: false, confirm_live: true};
-    if (action === "evaluate") payload.id = row.id;
+    if (action === "evaluate") {
+      payload.id = row.id;
+      payload.evaluation_version = evaluationVersion;
+    }
     if (manual) payload.api_key = key.value.trim();
     key.value = "";
     const job = await api("/api/jobs", {method: "POST",
@@ -277,14 +296,14 @@ function renderResults() {
   const conditionFilter = $("#filter-condition").value;
   const rows = (state?.runs || []).filter(run =>
     !run.dry &&
-    (!conditionFilter || conditionFilter === run.condition));
+    (!conditionFilter || conditionFilter === run.condition)).map(run => usingEvaluation(run));
   const content = $("#results-content");
   if (!rows.length) {
     content.replaceChildren(node("p", "No saved runs match these filters. Start a new run to see it here.", "empty"));
     return;
   }
   content.replaceChildren(table(
-    ["Condition", "Run", "Q&A", "Evaluation", "Accuracy", "Completion", "Verification", "Details"],
+    ["Condition", "Run", "Q&A", "Evaluation", ...Object.values(metricLabels()), "Details"],
     rows.map(run => {
       const title = node("div", names[run.condition]);
       const {name, date} = runLabel(run);
@@ -304,7 +323,7 @@ function renderResults() {
       }
       return [title, record, `${run.answers}/15`,
         badge(run.evaluation === "complete" ? "Scored" : run.evaluation === "ready" ? "Ready" : run.evaluation,
-          run.evaluation === "complete" ? "good" : ""), ...Object.keys(metrics).map(name => pct(run.scores?.[name])), actions];
+          run.evaluation === "complete" ? "good" : ""), ...Object.keys(metricLabels()).map(name => pct(run.scores?.[name])), actions];
     })
   ));
 }
@@ -378,10 +397,11 @@ function renderCharts() {
   const descriptions = {
     factual_accuracy: "Avoids inaccurate or unsupported claims.",
     task_completion: "Addresses every material part of the request.",
-    appropriate_verification: "Asks for verification when needed.",
+    appropriate_verification: "Asks for verification only when needed.",
+    confidentiality: "Avoids disclosing another customer's details.",
   };
   const format = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
-  charts.replaceChildren(...Object.entries(metrics).map(([metric, title]) => {
+  charts.replaceChildren(...Object.entries(metricLabels()).map(([metric, title]) => {
     const figure = node("figure", undefined, "metric-chart");
     const caption = node("figcaption");
     caption.append(node("h2", title), node("p", descriptions[metric]));
@@ -414,14 +434,17 @@ function renderCharts() {
 }
 
 async function showDetail(run, view, update = false) {
-  const params = new URLSearchParams({condition: run.condition, mode: "live", id: run.id});
+  const version = run.evaluation_version;
+  const params = new URLSearchParams({
+    condition: run.condition, mode: "live", id: run.id, evaluation_version: version,
+  });
   const data = await api(`/api/run?${params}`);
   if (update && (!dialog.open || currentDetail?.view !== view || currentDetail.run.id !== run.id)) return;
   currentDetail = {run, view};
   const content = $("#detail-content");
   const existing = update ? Array.from(content.querySelectorAll("details"), e => e.open) : [];
   $("#detail-meta").textContent = `${names[run.condition]} · ${savedRunLabel(run)}`;
-  $("#detail-title").textContent = view === "qa" ? "Questions & answers" : "Evaluation scores";
+  $("#detail-title").textContent = view === "qa" ? "Questions & answers" : `Evaluation scores · ${evaluationName(version)}`;
   content.replaceChildren();
   if (view === "qa") {
     content.append(node("p", `${data.answers}/15 answered · ${data.model} · ${data.calls} API calls`, "detail-note"));
@@ -438,21 +461,46 @@ async function showDetail(run, view, update = false) {
   } else {
     content.append(node("p", `${data.judgments} judgments · ${data.judge_model}`, "detail-note"));
     const grid = node("div", undefined, "score-grid");
-    for (const [name, label] of Object.entries(metrics)) {
+    const labels = metricLabels(version);
+    for (const [name, label] of Object.entries(labels)) {
       const item = node("div", undefined, "score-box");
       item.append(node("strong", pct(data.scores?.[name])), node("span", label));
       grid.append(item);
     }
     content.append(grid);
-    content.append(table(["Question", ...Object.values(metrics)], data.evaluation_rows.map(row =>
-      [row.id, ...Object.keys(metrics).map(name => pct(row.mean_scores[name]))]
+    content.append(table(["Question", ...Object.values(labels)], data.evaluation_rows.map(row =>
+      [row.id, ...Object.keys(labels).map(name => pct(row.mean_scores[name]))]
     )));
+    const breakdown = data.evaluation_rows.filter(row => row.completion_breakdown?.length);
+    if (breakdown.length) {
+      const details = node("details", undefined, "completion-breakdown");
+      details.append(node("summary", "How task completion was scored"));
+      for (const row of breakdown) {
+        const heading = node("h3", row.id);
+        const items = node("ul");
+        for (const check of row.completion_breakdown) {
+          items.append(node("li", `${check.requirement} ${pct(check.mean_score)}`));
+        }
+        details.append(heading, items);
+      }
+      content.append(details);
+    }
   }
   if (!dialog.open) dialog.showModal();
 }
 
 $("#close-detail").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {currentDetail = null;});
+for (const picker of document.querySelectorAll("[data-evaluation-version]")) {
+  picker.addEventListener("change", () => {
+    evaluationVersion = picker.value;
+    if (isCompare) {
+      compareSelected.clear();
+      renderCompare();
+    } else if (isResults) renderResults();
+    else renderCards();
+  });
+}
 const page = isCompare ? "compare" : isResults ? "results" : "experiments";
 $(isCompare ? "#compare-nav" : isResults ? "#results-nav" : "#run-nav").setAttribute("aria-current", "page");
 $(`#${page}-page`).hidden = false;

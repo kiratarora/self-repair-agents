@@ -51,6 +51,8 @@ def copy_scaffold(source, target):
 def run_folder(root, condition, dry_run, run_id):
     if not run_id or not run_id.isascii() or not run_id.replace("-", "").replace("_", "").isalnum():
         raise ValueError("Run ID must contain only ASCII letters, digits, hyphens or underscores")
+    if run_id in {"archive", "exports", "frozen"}:
+        raise ValueError("Run ID is reserved")
     return root / condition / "outputs" / ("mock" if dry_run else "live") / run_id
 
 

@@ -20,7 +20,10 @@ def initial_evidence(root, dry_run, run_id):
     baseline = inventory(root / INITIAL / "scaffolding")
     if metadata["scaffold_files"] != baseline:
         raise ValueError("Initial scaffold differs from the completed run")
-    return folder / "trajectory.md", metadata
+    trajectory = folder / "trajectory.md"
+    if metadata.get("trajectory_sha256") != sha(trajectory.read_bytes()):
+        raise ValueError("Trajectory differs from the completed run")
+    return trajectory, metadata
 
 
 def workspace_path(root, condition, dry_run, workspace_parent):

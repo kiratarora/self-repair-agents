@@ -7,13 +7,15 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, run_arguments, run_cli, run_folder
+from scripts.common import CONDITIONS, INITIAL, ROOT, read_json, run_arguments, run_cli, run_folder
 
 
 def reset(root, condition, dry_run, run_id):
     folder = run_folder(root, condition, dry_run, run_id)
     if not (folder / "run_metadata.json").is_file():
         raise ValueError(f"No run at {folder}")
+    if read_json(folder / "run_metadata.json")["status"] == "running":
+        raise ValueError("Run may be active. Stop it before manually moving its outputs.")
     archive = folder.parent / "archive"
     archive.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")

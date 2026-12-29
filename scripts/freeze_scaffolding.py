@@ -19,6 +19,10 @@ def frozen_path(root, dry_run):
     return root / ".frozen" / ("mock" if dry_run else "live")
 
 
+def frozen_scaffold(root, condition, dry_run):
+    return root / condition / "outputs" / ("mock" if dry_run else "live") / "frozen/scaffolding"
+
+
 def describe_changes(original, baseline, repaired, files):
     changes, diffs = {}, []
     for name in sorted(baseline.keys() | files.keys()):
@@ -48,6 +52,7 @@ def freeze(root, dry_run, run_id, workspace_parent):
     target = frozen_path(root, dry_run)
     target.parent.mkdir(exist_ok=True)
     target.mkdir(exist_ok=False)
+    imported = []
     try:
         manifest = {"initial_run_id": run_id, "trajectory_sha256": sha(trajectory.read_bytes()),
                     "config": metadata["config"], "conditions": {}}
@@ -69,7 +74,9 @@ def freeze(root, dry_run, run_id, workspace_parent):
                                for name, checksum in receipt.items())):
                     raise ValueError(f"Repair evidence for {condition} differs from its export")
                 source = workspace / "scaffolding"
-            dest = target / condition / "scaffolding"
+            dest = frozen_scaffold(root, condition, dry_run)
+            dest.parent.mkdir(parents=True, exist_ok=False)
+            imported.append(dest.parent)
             copy_scaffold(source, dest)
             (dest / "memory.md").write_bytes(b"")
             compile((dest / "agent.py").read_bytes(), "agent.py", "exec")
@@ -80,6 +87,8 @@ def freeze(root, dry_run, run_id, workspace_parent):
                                                   "evidence": receipt}
         write_json(target / "manifest.json", manifest)
     except Exception:
+        for folder in imported:
+            shutil.rmtree(folder)
         shutil.rmtree(target)
         raise
     return target
@@ -94,7 +103,7 @@ def test_inputs(root, condition, config, dry_run):
     if config != manifest["config"]:
         raise ValueError("Use the model configuration recorded at freeze")
     for name in CONDITIONS:
-        if inventory(frozen / name / "scaffolding") != manifest["conditions"][name]["files"]:
+        if inventory(frozen_scaffold(root, name, dry_run)) != manifest["conditions"][name]["files"]:
             raise ValueError(f"Frozen scaffold changed for {name}")
     if dry_run:
         dataset = root / "dataset/initial_questions.json"
@@ -106,7 +115,7 @@ def test_inputs(root, condition, config, dry_run):
         raise ValueError("Held-out dataset missing. Set PILOT_TEST_PATH or add dataset/test_questions.json after freeze.")
     if not dry_run and any(part.startswith("repair_workspace_") for part in dataset.parts):
         raise ValueError("The held-out dataset must stay outside both repair workspaces")
-    return frozen / condition / "scaffolding", dataset
+    return frozen_scaffold(root, condition, dry_run), dataset
 
 
 def verify_test_dataset(root, rows, fingerprint):

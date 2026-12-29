@@ -128,6 +128,7 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
                         window = (window + [completed])[-3:]
                         memory.write_text("\n".join(window), encoding="utf-8")
                 write_json(metadata, trace)
+            trace["trajectory_sha256"] = sha(trajectory.read_bytes())
             trace["status"] = "complete"
         finally:
             if trace["status"] == "running":

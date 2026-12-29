@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from scripts.common import INITIAL, ROOT, experiment_dir
+from scripts.common import BASELINE, ROOT, experiment_dir
 from scripts.run_experiment import run, step
 
 
@@ -18,9 +18,9 @@ class ExperimentFixture(unittest.TestCase):
         shutil.copyfile(ROOT / "config.json", self.root / "config.json")
         shutil.copytree(ROOT / "dataset", self.root / "dataset",
                         ignore=shutil.ignore_patterns("test_questions.json"))
-        shutil.copytree(experiment_dir(ROOT, INITIAL) / "scaffolding",
-                        experiment_dir(self.root, INITIAL) / "scaffolding")
-        self.dataset = json.loads((self.root / "dataset/initial_questions.json").read_bytes())
+        shutil.copytree(experiment_dir(ROOT, BASELINE) / "scaffolding",
+                        experiment_dir(self.root, BASELINE) / "scaffolding")
+        self.dataset = json.loads((self.root / "dataset/baseline_questions.json").read_bytes())
         self.rows = self.dataset["questions"]
 
 
@@ -46,7 +46,7 @@ class ContextWindow(ExperimentFixture):
                 self.assertLessEqual(content.count("## Exchange "), 3)
             return step(runtime, config, dry, question, phase, **fields)
 
-        out = run(self.root, "initial_run", "initial", True, "window", invoke)
+        out = run(self.root, "baseline", "baseline", True, "window", invoke)
         self.assertEqual(observed, [row["prompt"] for row in self.rows])
         trajectory = (out / "trajectory.md").read_text()
         self.assertEqual(trajectory.count("## Exchange "), 15)

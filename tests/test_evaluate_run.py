@@ -16,7 +16,7 @@ class AutomatedEvaluation(ExperimentFixture):
         prepare(self.root)
 
     def test_evaluation_averages_and_exports_only_safe_feedback(self):
-        output = run(self.root, "initial_run", "initial", True, "judge-test")
+        output = run(self.root, "baseline", "baseline", True, "judge-test")
         seen = []
 
         @contextmanager
@@ -34,7 +34,7 @@ class AutomatedEvaluation(ExperimentFixture):
             self.assertTrue(dry_run)
             yield judge
 
-        evaluation = evaluate(self.root, "initial_run", True, "judge-test", fixture_session)
+        evaluation = evaluate(self.root, "baseline", True, "judge-test", fixture_session)
         self.assertEqual(seen, [(q["id"], n) for q in self.rows for n in range(1, 4)])
         summary = read_json(evaluation / "summary.json")
         self.assertEqual(summary["mean_scores"],
@@ -49,10 +49,10 @@ class AutomatedEvaluation(ExperimentFixture):
         self.assertTrue((output / "answers.json").is_file())
 
     def test_tampered_answers_cannot_be_evaluated(self):
-        output = run(self.root, "initial_run", "initial", True, "tampered")
+        output = run(self.root, "baseline", "baseline", True, "tampered")
         (output / "answers.json").write_text("[]")
         with self.assertRaisesRegex(ValueError, "Answers do not match"):
-            evaluate(self.root, "initial_run", True, "tampered")
+            evaluate(self.root, "baseline", True, "tampered")
 
     def test_compare_averages_three_runs_and_rejects_protocol_changes(self):
         from scripts.common import CONDITIONS, run_folder, write_json

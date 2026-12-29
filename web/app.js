@@ -1,16 +1,16 @@
 "use strict";
 
 const names = {
-  initial_run: "Initial run",
+  baseline: "Baseline",
   control: "Control",
   trajectory_only: "Trajectory only",
   trajectory_and_scores: "Trajectory + scores",
 };
 const descriptions = {
-  initial_run: "Original scaffold on the initial dataset. This run provides the evidence for repair.",
-  control: "Original scaffold on the held-out dataset.",
-  trajectory_only: "Scaffold repaired using the initial conversation.",
-  trajectory_and_scores: "Scaffold repaired using the initial conversation and scores.",
+  baseline: "Original scaffold on the baseline questions. This run provides the evidence for repair.",
+  control: "Same scaffold and model as Baseline, with held-out questions.",
+  trajectory_only: "Scaffold repaired using the baseline conversation.",
+  trajectory_and_scores: "Scaffold repaired using the baseline conversation and scores.",
 };
 const metrics = {
   factual_accuracy: "Factual accuracy",
@@ -331,7 +331,7 @@ if (isResults) {
   $("#filter-condition").addEventListener("change", renderResults);
 } else {
   for (const [condition, card] of Object.entries(elements)) {
-    $(condition === "initial_run" ? "#initial-card" : "#conditions").append(card);
+    $(condition === "baseline" ? "#baseline-card" : "#conditions").append(card);
     $("[data-run-select]", card).addEventListener("change", event => {
       selected.set(condition, event.target.value);
       renderCards();

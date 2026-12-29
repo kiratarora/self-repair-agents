@@ -7,11 +7,11 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, read_json, run_arguments, run_cli, run_folder
+from scripts.common import CONDITIONS, BASELINE, ROOT, canonical_condition, read_json, run_arguments, run_cli, run_folder
 
 
 def reset(root, condition, dry_run, run_id):
-    folder = run_folder(root, condition, dry_run, run_id)
+    folder = run_folder(root, canonical_condition(condition), dry_run, run_id)
     if not (folder / "run_metadata.json").is_file():
         raise ValueError(f"No run at {folder}")
     if read_json(folder / "run_metadata.json")["status"] == "running":
@@ -24,7 +24,7 @@ def reset(root, condition, dry_run, run_id):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--condition", choices=(INITIAL, *CONDITIONS), required=True)
+    parser.add_argument("--condition", type=canonical_condition, choices=(BASELINE, *CONDITIONS), required=True)
     run_arguments(parser)
     args = parser.parse_args()
     print(reset(ROOT, args.condition, args.dry_run, args.run_id))

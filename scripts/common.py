@@ -8,7 +8,7 @@ import shutil
 
 
 ROOT = Path(__file__).resolve().parents[1]
-INITIAL = "initial_run"
+BASELINE = "baseline"
 REPAIRS = ("trajectory_only", "trajectory_and_scores")
 CONDITIONS = ("control", *REPAIRS)
 REQUIRED = ("agent.py", "system_prompt.md", "memory.md")
@@ -47,6 +47,11 @@ def copy_scaffold(source, target):
     inventory(source)
     shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
                     dirs_exist_ok=target.is_dir())
+
+
+def canonical_condition(condition):
+    """Keep the original label usable for records saved before the rename."""
+    return BASELINE if condition == "initial_run" else condition
 
 
 def experiment_dir(root, condition):

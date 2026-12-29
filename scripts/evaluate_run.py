@@ -10,7 +10,7 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, ensure_openai_sdk, read_json, run_arguments, run_cli, run_folder, sha, write_json
+from scripts.common import CONDITIONS, BASELINE, ROOT, canonical_condition, ensure_openai_sdk, read_json, run_arguments, run_cli, run_folder, sha, write_json
 from scripts.freeze_scaffolding import comparison_dataset
 from scripts.run_experiment import load_questions, now
 
@@ -63,12 +63,13 @@ def mean_scores(items):
 
 
 def evaluate(root, condition, dry_run, run_id, session=judge_session):
+    condition = canonical_condition(condition)
     folder = run_folder(root, condition, dry_run, run_id)
     metadata = read_json(folder / "run_metadata.json")
-    if (metadata["status"] != "complete" or metadata["condition"] != condition
+    if (metadata["status"] != "complete" or canonical_condition(metadata["condition"]) != condition
             or metadata["dry_run"] != dry_run):
         raise ValueError("Evaluation requires a matching completed run")
-    split = root / "dataset/initial_questions.json" if condition == INITIAL else comparison_dataset(root, dry_run)
+    split = root / "dataset/baseline_questions.json" if condition == BASELINE else comparison_dataset(root, dry_run)
     questions, dataset_sha = load_questions(split, 15)
     if dataset_sha != metadata["dataset_sha256"]:
         raise ValueError("Dataset does not match the run")
@@ -128,7 +129,7 @@ def evaluate(root, condition, dry_run, run_id, session=judge_session):
             summary = {"mock": dry_run, **provenance, "rows": rows,
                        "mean_scores": mean_scores([row["mean_scores"] for row in rows])}
             write_json(out / "summary.json", summary)
-            if condition == INITIAL:
+            if condition == BASELINE:
                 # Allowlist all exported content. No judge-authored text, prompts,
                 # expected answers, or earlier messages reach the repairer.
                 write_json(out / "repair_feedback.json",
@@ -183,7 +184,7 @@ def compare(root, run_ids, dry_run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--condition", choices=(INITIAL, *CONDITIONS))
+    action.add_argument("--condition", type=canonical_condition, choices=(BASELINE, *CONDITIONS))
     action.add_argument("--compare", nargs=3, metavar="RUN_ID",
                         help="Average three evaluated task runs per held-out condition")
     run_arguments(parser)

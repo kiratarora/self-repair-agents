@@ -1,14 +1,14 @@
-from scripts.common import INITIAL, experiment_dir, read_json, run_folder
+from scripts.common import BASELINE, experiment_dir, read_json, run_folder
 from scripts.run_experiment import run, step
 from tests.test_context_window import ExperimentFixture
 
 
 class InformationIsolation(ExperimentFixture):
     def test_actual_mock_completion_payload_has_only_the_permitted_window(self):
-        out = run_folder(self.root, INITIAL, True, "isolation")
+        out = run_folder(self.root, BASELINE, True, "isolation")
         completed = []
         marker = "PRIVATE FULL TRAJECTORY CANARY"
-        system = (experiment_dir(self.root, INITIAL) / "scaffolding/system_prompt.md").read_text()
+        system = (experiment_dir(self.root, BASELINE) / "scaffolding/system_prompt.md").read_text()
 
         def inspect(runtime, config, dry, question, phase, **fields):
             if phase == "answer":
@@ -36,7 +36,7 @@ class InformationIsolation(ExperimentFixture):
                                  f"\n\n### Answer\n\n{result['answer']}\n")
             return result
 
-        run(self.root, "initial_run", "initial", True, "isolation", inspect)
+        run(self.root, "baseline", "baseline", True, "isolation", inspect)
         metadata = read_json(out / "run_metadata.json")
         self.assertEqual(metadata["api_calls"], 0)
         self.assertEqual(len(metadata["turns"]), 15)

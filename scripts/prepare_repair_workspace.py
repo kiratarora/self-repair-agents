@@ -8,18 +8,21 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (INITIAL, REPAIRS, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
+from scripts.common import (BASELINE, REPAIRS, ROOT, canonical_condition, copy_scaffold, experiment_dir, inventory, read_json,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
-def initial_evidence(root, dry_run, run_id):
-    folder = run_folder(root, INITIAL, dry_run, run_id)
+def baseline_evidence(root, dry_run, run_id):
+    folder = run_folder(root, BASELINE, dry_run, run_id)
     metadata = read_json(folder / "run_metadata.json")
-    if metadata["status"] != "complete" or metadata["dry_run"] != dry_run:
-        raise ValueError("Complete the corresponding initial run first")
-    baseline = inventory(experiment_dir(root, INITIAL) / "scaffolding")
+    if (metadata["status"] != "complete" or metadata["dry_run"] != dry_run
+            or canonical_condition(metadata["condition"]) != BASELINE):
+        raise ValueError("Complete the corresponding baseline run first")
+    if sha((root / "dataset/baseline_questions.json").read_bytes()) != metadata["dataset_sha256"]:
+        raise ValueError("Baseline dataset differs from the completed run")
+    baseline = inventory(experiment_dir(root, BASELINE) / "scaffolding")
     if metadata["scaffold_files"] != baseline:
-        raise ValueError("Initial scaffold differs from the completed run")
+        raise ValueError("Baseline scaffold differs from the completed run")
     trajectory = folder / "trajectory.md"
     if metadata.get("trajectory_sha256") != sha(trajectory.read_bytes()):
         raise ValueError("Trajectory differs from the completed run")
@@ -41,7 +44,7 @@ def workspace_path(root, condition, dry_run, workspace_parent):
 def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=None):
     if condition not in REPAIRS:
         raise ValueError("Only repair conditions can export workspaces")
-    trajectory, metadata = initial_evidence(root, dry_run, run_id)
+    trajectory, metadata = baseline_evidence(root, dry_run, run_id)
     if condition == REPAIRS[1]:
         if evaluation_file is None:
             evaluation = trajectory.parent / "evaluation"
@@ -58,7 +61,7 @@ def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=N
         evidence = evaluation_file.read_bytes()
         if not evidence.strip():
             raise ValueError("Evaluation file is empty")
-        initial = read_json(root / "dataset/initial_questions.json")["questions"]
+        initial = read_json(root / "dataset/baseline_questions.json")["questions"]
         if any(row["evaluator_note"].encode() in evidence for row in initial):
             raise ValueError("Evaluation file contains private evaluator notes")
         # The evaluation format is undefined. Reject raw copies of the known

@@ -13,10 +13,10 @@ from urllib.parse import parse_qs, urlsplit
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
+from scripts.common import CONDITIONS, BASELINE, ROOT, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
 from scripts.freeze_scaffolding import comparison_dataset, test_inputs
 
-ALL_CONDITIONS = (INITIAL, *CONDITIONS)
+ALL_CONDITIONS = (BASELINE, *CONDITIONS)
 ASSETS = {"/": ("index.html", "text/html"), "/results": ("index.html", "text/html"),
           "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 
@@ -48,7 +48,7 @@ class Console:
         self.jobs = {}
 
     def state(self, condition):
-        if condition == INITIAL:
+        if condition == BASELINE:
             return None
         try:
             test_inputs(self.root, condition, read_json(self.root / "config.json"), False)
@@ -78,7 +78,7 @@ class Console:
         if detail:
             questions = []
             try:
-                dataset = (self.root / "dataset/initial_questions.json" if condition == INITIAL
+                dataset = (self.root / "dataset/baseline_questions.json" if condition == BASELINE
                            else comparison_dataset(self.root, False))
                 raw = dataset.read_bytes()
                 if sha(raw) == metadata["dataset_sha256"]:

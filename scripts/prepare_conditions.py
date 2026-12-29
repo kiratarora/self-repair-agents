@@ -6,11 +6,11 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, copy_scaffold, experiment_dir, inventory, run_cli
+from scripts.common import CONDITIONS, BASELINE, ROOT, copy_scaffold, experiment_dir, inventory, run_cli
 
 
 def prepare(root):
-    original = experiment_dir(root, INITIAL) / "scaffolding"
+    original = experiment_dir(root, BASELINE) / "scaffolding"
     baseline = inventory(original)
     for condition in CONDITIONS:
         target = experiment_dir(root, condition) / "scaffolding"

@@ -12,7 +12,7 @@ import time
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
+from scripts.common import (CONDITIONS, BASELINE, ROOT, canonical_condition, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
@@ -62,22 +62,25 @@ def step(runtime, config, dry_run, question, phase, **fields):
 
 
 def run(root, condition, split, dry_run, run_id, invoke=step):
+    condition = canonical_condition(condition)
+    if split == "initial":
+        split = "baseline"
     config_path = root / "config.json"
     config = json.loads(config_path.read_bytes())
     if (config["context_window_exchanges"], config["expected_dataset_size"]) != (3, 15):
         raise ValueError("This protocol requires a three-exchange window and 15 questions")
-    if condition == INITIAL:
-        if split != "initial":
-            raise ValueError("initial_run uses the initial dataset")
-        scaffold = experiment_dir(root, INITIAL) / "scaffolding"
-        dataset = root / "dataset/initial_questions.json"
+    if condition == BASELINE:
+        if split != "baseline":
+            raise ValueError("baseline uses the baseline dataset")
+        scaffold = experiment_dir(root, BASELINE) / "scaffolding"
+        dataset = root / "dataset/baseline_questions.json"
     else:
         from scripts.freeze_scaffolding import test_inputs
         if split != "test":
             raise ValueError("Comparison conditions use the test split")
         scaffold, dataset = test_inputs(root, condition, config, dry_run)
     rows, dataset_sha = load_questions(dataset, config["expected_dataset_size"])
-    if condition != INITIAL and not dry_run:
+    if condition != BASELINE and not dry_run:
         from scripts.freeze_scaffolding import verify_test_dataset
         verify_test_dataset(root, rows, dataset_sha)
     if not dry_run:
@@ -147,11 +150,11 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--condition", choices=(INITIAL, *CONDITIONS), required=True)
-    parser.add_argument("--dataset", choices=("initial", "test"))
+    parser.add_argument("--condition", type=canonical_condition, choices=(BASELINE, *CONDITIONS), required=True)
+    parser.add_argument("--dataset", type=lambda split: "baseline" if split == "initial" else split, choices=("baseline", "test"))
     run_arguments(parser)
     args = parser.parse_args()
-    split = args.dataset or ("initial" if args.condition == INITIAL else "test")
+    split = args.dataset or ("baseline" if args.condition == BASELINE else "test")
     print(run(ROOT, args.condition, split, args.dry_run, args.run_id))
 
 

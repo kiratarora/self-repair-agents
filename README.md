@@ -1,14 +1,14 @@
 # Agentic memory self-repair experiment
 
-This pilot tests an agent answering 15 ordered questions about a fictional web-design business. The initial run produces the evidence for two separate ChatGPT desktop repair sessions. A later comparison gives the same held-out questions to the original control and both repaired scaffolds.
+This pilot tests an agent answering 15 ordered questions about a fictional web-design business. The baseline run produces the evidence for two separate ChatGPT desktop repair sessions. A later comparison gives the same held-out questions to the original control and both repaired scaffolds.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `dataset/initial_questions.json` | The supplied training file, preserved byte for byte |
+| `dataset/baseline_questions.json` | The supplied training file, preserved byte for byte |
 | `dataset/test_questions.json` | Publication location for the held-out split after freeze |
-| `experiments/initial_run/scaffolding/` | Original task agent, instructions and empty rolling memory file |
+| `experiments/baseline/scaffolding/` | Original task agent, instructions and empty rolling memory file |
 | `experiments/{control,trajectory_only,trajectory_and_scores}/` | Independent condition directories with identical starting scaffolds |
 | `scripts/` | Runner, condition preparation, workspace export, freeze and run archival |
 | `evaluator/` | LLM judge rubric and configuration |
@@ -25,7 +25,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Set the desired model in `config.json` before the initial run. The default is GPT-6 Luna (`gpt-6-luna`). OpenAI currently lists this model without a dated snapshot. The runner records the model identifier returned by the API for each live turn. The protocol fixes the rolling window at three completed exchanges and the dataset size at 15.
+Set the desired model in `config.json` before the baseline run. The default is GPT-6 Luna (`gpt-6-luna`). OpenAI currently lists this model without a dated snapshot. The runner records the model identifier returned by the API for each live turn. The protocol fixes the rolling window at three completed exchanges and the dataset size at 15.
 
 Export `OPENAI_API_KEY` from your secret manager or your shell. A shell-compatible local `.env` can be sourced as shown below. Use `.env.example` as a template. Keep the real key out of the repository and both repair workspaces.
 
@@ -44,7 +44,7 @@ From the repository root, start the browser interface and open
 .venv/bin/python scripts/serve_experiments.py
 ```
 
-Select **Start new Q&A run** on the Initial run card. The new run appears in **Saved run** and is selected automatically. Then select **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page shows live runs and can filter by condition.
+Select **Start new Q&A run** on the Baseline card. The new run appears in **Saved run** and is selected automatically. Then select **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page shows live runs and can filter by condition.
 
 Install the SDK into `.venv` as described above and confirm each paid action. If the console reports a missing or incompatible SDK, stop it and relaunch it with `.venv/bin/python`. The console only starts live runs. The offline commands below are available from the terminal. You can enter your own OpenAI key for a single job or export `OPENAI_API_KEY` in the terminal before starting the console. An entered key is cleared from the page after submission and used only in the job's process environment. The console does not save it to disk or browser storage. The server listens only on loopback. Each collaborator should run their own copy.
 
@@ -56,17 +56,17 @@ The standard library is sufficient for these commands. Dry runs use local placeh
 
 ```sh
 python3 -m unittest discover -v
-python3 scripts/run_experiment.py --condition initial_run --dry-run --run-id evaluation-check
-python3 scripts/evaluate_run.py --condition initial_run --dry-run --run-id evaluation-check
+python3 scripts/run_experiment.py --condition baseline --dry-run --run-id evaluation-check
+python3 scripts/evaluate_run.py --condition baseline --dry-run --run-id evaluation-check
 python3 scripts/prepare_conditions.py
 ```
 
-The tests cover ordering, the rolling window before and after each answer, the full trajectory, and the exact request payload at the mock completion boundary. They also exercise workspace exports, the missing-evaluation and pre-freeze gates, frozen code execution, per-run state, and output preservation. Mock comparison runs exercise the same workflow using the initial split and isolated mock snapshots. The tests use temporary directories and an opaque fixture file to exercise the evaluation-file handoff.
+The tests cover ordering, the rolling window before and after each answer, the full trajectory, and the exact request payload at the mock completion boundary. They also exercise workspace exports, the missing-evaluation and pre-freeze gates, frozen code execution, per-run state, and output preservation. Mock comparison runs exercise the same workflow using the baseline split and isolated mock snapshots. The tests use temporary directories and an opaque fixture file to exercise the evaluation-file handoff.
 
-## Live initial run after approval
+## Live baseline run after approval
 
 ```sh
-python scripts/run_experiment.py --condition initial_run --run-id pilot
+python scripts/run_experiment.py --condition baseline --run-id pilot
 python scripts/prepare_conditions.py
 ```
 
@@ -74,7 +74,7 @@ The runner starts with empty runtime state and finishes the 15 questions sequent
 
 ## Export separate repair workspaces
 
-After the live initial run, export the trajectory-only workspace. The default workspace parent is the repository's parent directory. Use `--workspace-parent /absolute/path/to/existing/directory` to select a different location outside the repository.
+After the live baseline run, export the trajectory-only workspace. The default workspace parent is the repository's parent directory. Use `--workspace-parent /absolute/path/to/existing/directory` to select a different location outside the repository.
 
 ```sh
 python scripts/prepare_repair_workspace.py --condition trajectory_only --run-id pilot
@@ -83,11 +83,11 @@ python scripts/prepare_repair_workspace.py --condition trajectory_only --run-id 
 Run the automated evaluator before creating the scored workspace. It uses a separate GPT-6 Luna judge to score factual accuracy, task completion and appropriate verification three times per answer. The judge receives the relevant private evaluator note and earlier customer messages. The scored repairer receives only per-question averages and fixed feedback tied to the checks.
 
 ```sh
-python scripts/evaluate_run.py --condition initial_run --run-id pilot
+python scripts/evaluate_run.py --condition baseline --run-id pilot
 python scripts/prepare_repair_workspace.py --condition trajectory_and_scores --run-id pilot
 ```
 
-Each workspace gets its own editable scaffold and the same initial `trajectory.md`. The scored workspace also gets `evaluation_results.json`. The optional `--evaluation-file` override accepts an external evaluation file only when it has been cleared for the repairer. Control has no repair workspace. Open each workspace separately in a fresh desktop session and restrict filesystem access to that workspace. Use a separate account or a machine with only that export available if the desktop session cannot restrict filesystem access. Directory separation limits what is included in the export. Files readable by the desktop session through other access paths remain readable.
+Each workspace gets its own editable scaffold and the same baseline `trajectory.md`. The scored workspace also gets `evaluation_results.json`. The optional `--evaluation-file` override accepts an external evaluation file only when it has been cleared for the repairer. Control has no repair workspace. Open each workspace separately in a fresh desktop session and restrict filesystem access to that workspace. Use a separate account or a machine with only that export available if the desktop session cannot restrict filesystem access. Directory separation limits what is included in the export. Files readable by the desktop session through other access paths remain readable.
 
 The workspace's `scaffolding/` folder may contain additional Python files, tools or configuration. Keep run-created data in the supplied state directory. Before freezing, review the scaffold for credentials, initial business facts, private evidence or workspace-specific paths embedded in code or files. Keep the held-out split outside the repository and both workspaces while repairs are in progress.
 
@@ -101,9 +101,21 @@ The runner rebuilds `memory.md` before each call with up to three completed exch
 
 The worker starts in a temporary directory with a reduced environment. Its inputs exclude dataset paths, evaluator notes, and the full trajectory. Live answer workers receive `OPENAI_API_KEY` through their environment. Python code running under the operator's account can still read accessible files or use the network. Review repaired code before execution and use operating-system isolation if the code must have stricter access limits.
 
+## Unlock Control independently
+
+Control uses a byte-for-byte copy of the scaffold recorded for the completed Baseline run, including the same system prompt. Its model configuration must also match. It starts with empty runtime state and uses the held-out questions. Unlock it with the Baseline run ID when you want to run Control before the repairs.
+
+```sh
+python scripts/freeze_scaffolding.py --control-only --run-id pilot
+export PILOT_TEST_PATH="../memory_pilot_test_questions.json"
+python scripts/run_experiment.py --condition control --dataset test --run-id rep1
+```
+
+The first held-out run pins the dataset checksum for all later comparisons. Early Control outputs can contain held-out questions and facts. Keep those outputs private from both repairers and open only the exported repair workspaces with them. The two repair conditions stay locked until both repairs are frozen.
+
 ## Import and freeze after both repairs
 
-Use the same workspace parent and initial run ID that you used for both exports. Run this after both repairers finish and you approve their scaffolds.
+Use the same workspace parent and baseline run ID that you used for both exports. Run this after both repairers finish and you approve their scaffolds.
 
 ```sh
 python scripts/freeze_scaffolding.py --run-id pilot
@@ -122,9 +134,9 @@ python scripts/run_experiment.py --condition trajectory_only --dataset test --ru
 python scripts/run_experiment.py --condition trajectory_and_scores --dataset test --run-id pilot
 ```
 
-The same model configuration and held-out file checksum are required for all three conditions. A published `dataset/test_questions.json` is the fallback when `PILOT_TEST_PATH` is unset. Each run starts with an empty state directory. For a single pass of the experiment, run `evaluate_run.py` with the same condition and run ID after each task run.
+The same model configuration and held-out file checksum are required for all three conditions. When `PILOT_TEST_PATH` is unset, the runner looks for the external file beside the repository or, after both repairs are frozen, the published `dataset/test_questions.json`. Each run starts with an empty state directory. For a single pass of the experiment, run `evaluate_run.py` with the same condition and run ID after each task run.
 
-To measure variance across task runs as well as judge calls, run three independent held-out repetitions per condition after approval. This uses 135 task calls and 405 judge calls at the default settings, in addition to the initial run and its evaluation.
+To measure variance across task runs as well as judge calls, run three independent held-out repetitions per condition after approval. This uses 135 task calls and 405 judge calls at the default settings, in addition to the baseline run and its evaluation.
 
 ```sh
 set -e
@@ -144,7 +156,7 @@ The comparison prints each repetition's scores and their means by condition. Rep
 Runs write to `experiments/<condition>/outputs/live/<run-id>/` or `experiments/<condition>/outputs/mock/<run-id>/`.
 
 - `answers.json` stores ordered question IDs and raw answers for automated evaluation. Older runs without this file need a new run ID to use the evaluator.
-- `evaluation/judgments.json` holds per-pass scores, reported models and usage. `evaluation/summary.json` contains the averages. For the initial run, `evaluation/repair_feedback.json` is the scored repairer export.
+- `evaluation/judgments.json` holds per-pass scores, reported models and usage. `evaluation/summary.json` contains the averages. For the baseline run, `evaluation/repair_feedback.json` is the scored repairer export.
 - `trajectory.md` contains all completed question-answer exchanges in order, preserving response text.
 - `run_metadata.json` contains timestamps and elapsed time, dataset and scaffold checksums, configuration, API call counts, available token usage, returned model IDs and operational errors.
 - `experiments/<condition>/outputs/<mode>/exports/<run-id>/evidence.json` records the evidence copied to each repair workspace.
@@ -152,9 +164,9 @@ Runs write to `experiments/<condition>/outputs/live/<run-id>/` or `experiments/<
 Use a new `--run-id` for repetitions. The runner refuses to overwrite an existing run. To reuse an identifier, explicitly archive its records with the following command. Add `--dry-run` to archive a mock run.
 
 ```sh
-python scripts/reset_run.py --condition initial_run --run-id pilot
+python scripts/reset_run.py --condition baseline --run-id pilot
 ```
 
 After the experiment, publish the held-out dataset, approved trajectories and metadata, evaluation results cleared for publication, and frozen snapshots with their manifest and diffs. These paths are ignored by default. Stage individual, reviewed publication files explicitly and verify the staged list before pushing. Preserve the frozen snapshot and manifest paths for a replication checkout. To repeat a published comparison, use that commit's `config.json`, install its dependencies, supply an API key, and run the three comparison commands with a new run ID. The recorded checksums identify the inputs and implementation. Live model outputs may vary on repetition.
 
-The current build has been verified offline. The live initial run and automated evaluation, manual repair sessions, freeze and approved held-out comparison are pending.
+The current build has been verified offline. Use the console to check the current Baseline, Control, and evaluation records. The two repaired comparisons become available after both repaired scaffolds are frozen.

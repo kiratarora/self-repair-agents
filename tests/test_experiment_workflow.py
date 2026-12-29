@@ -1,8 +1,8 @@
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.common import CONDITIONS, inventory, read_json
-from scripts.freeze_scaffolding import freeze, frozen_scaffold
+from scripts.common import CONDITIONS, inventory, read_json, run_folder, write_json
+from scripts.freeze_scaffolding import freeze, freeze_control, frozen_scaffold
 from scripts.prepare_conditions import prepare
 from scripts.prepare_repair_workspace import export
 from scripts.reset_run import reset
@@ -16,7 +16,7 @@ class ExperimentWorkflow(ExperimentFixture):
         run_id = "workflow"
         with self.assertRaisesRegex(ValueError, "Freeze"):
             run(self.root, "control", "test", False, run_id)
-        initial = run(self.root, "initial_run", "initial", True, run_id)
+        baseline_run = run(self.root, "baseline", "baseline", True, run_id)
         with self.assertRaisesRegex(ValueError, "pending"):
             export(self.root, "trajectory_and_scores", True, run_id, self.parent)
         with self.assertRaisesRegex(ValueError, "outside"):
@@ -29,7 +29,7 @@ class ExperimentWorkflow(ExperimentFixture):
         self.assertEqual({p.name for p in scored.iterdir()},
                          {"trajectory.md", "scaffolding", "evaluation_results.txt"})
         self.assertEqual((only / "trajectory.md").read_bytes(), (scored / "trajectory.md").read_bytes())
-        self.assertEqual((scored / "trajectory.md").read_bytes(), (initial / "trajectory.md").read_bytes())
+        self.assertEqual((scored / "trajectory.md").read_bytes(), (baseline_run / "trajectory.md").read_bytes())
         self.assertEqual((scored / "evaluation_results.txt").read_bytes(), evidence.read_bytes())
 
         edits = only / "scaffolding"
@@ -52,8 +52,10 @@ def after_answer(question, answer, state_dir):
         scored_agent = scored / "scaffolding/agent.py"
         self.assertNotEqual((edits / "agent.py").read_bytes(), scored_agent.read_bytes())
         (edits / "memory.md").write_text("OLD WORKSPACE CONTENT")
+        control = freeze_control(self.root, True, run_id)
         frozen = freeze(self.root, True, run_id, self.parent)
         manifest = read_json(frozen / "manifest.json")
+        self.assertEqual(manifest["conditions"]["control"]["files"], control["files"])
         changes = manifest["conditions"]["trajectory_only"]["changes"]
         self.assertEqual(changes["helper.py"]["status"], "created")
         self.assertEqual(changes["agent.py"]["status"], "modified")
@@ -87,10 +89,51 @@ def after_answer(question, answer, state_dir):
 
     def test_previous_output_is_preserved_and_can_be_archived(self):
         with patch.dict("os.environ", {"OPENAI_API_KEY": ""}):
-            out = run(self.root, "initial_run", "initial", True, "archive-check")
+            out = run(self.root, "baseline", "baseline", True, "archive-check")
         first = (out / "trajectory.md").read_bytes()
         with self.assertRaises(FileExistsError):
-            run(self.root, "initial_run", "initial", True, "archive-check")
-        saved = reset(self.root, "initial_run", True, "archive-check")
+            run(self.root, "baseline", "baseline", True, "archive-check")
+        saved = reset(self.root, "baseline", True, "archive-check")
         self.assertEqual((saved / "trajectory.md").read_bytes(), first)
         self.assertFalse(out.exists())
+
+
+    def test_control_uses_recorded_baseline_on_a_distinct_split_before_repairs(self):
+        import shutil
+
+        prepare(self.root)
+        baseline = run(self.root, "baseline", "baseline", True, "reference")
+        live_baseline = run_folder(self.root, "baseline", False, "reference")
+        shutil.copytree(baseline, live_baseline)
+        metadata = read_json(live_baseline / "run_metadata.json")
+        write_json(live_baseline / "run_metadata.json",
+                   {**metadata, "condition": "initial_run", "dry_run": False})
+        separate_split = self.parent / "memory_pilot_test_questions.json"
+        fresh = [{**q, "prompt": "Fresh fixture " + q["prompt"]} for q in self.rows]
+        write_json(separate_split, {"questions": fresh})
+        seen = []
+
+        def respond(runtime, config, dry, question, phase, **fields):
+            if phase == "answer":
+                seen.append(question)
+                return {"answer": "Offline test reply"}
+            return {}
+
+        frozen = freeze_control(self.root, False, "reference")
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "fixture-key",
+                                       "PILOT_TEST_PATH": str(separate_split)}), patch(
+                                           "scripts.run_experiment.ensure_openai_sdk"):
+            for repair in CONDITIONS[1:]:
+                with self.assertRaisesRegex(ValueError, "Freeze both repairs"):
+                    run(self.root, repair, "test", False, "locked", respond)
+            out = run(self.root, "control", "test", False, "fresh-control", respond)
+            recorded = read_json(out / "run_metadata.json")
+            self.assertEqual(recorded["scaffold_files"], frozen["files"])
+            self.assertEqual(recorded["scaffold_files"], metadata["scaffold_files"])
+            self.assertEqual(recorded["config"], metadata["config"])
+            self.assertNotEqual(recorded["dataset_sha256"], metadata["dataset_sha256"])
+            self.assertEqual(seen, [q["prompt"] for q in fresh])
+            write_json(separate_split, {"questions": [
+                {**q, "prompt": "Different " + q["prompt"]} for q in fresh]})
+            with self.assertRaisesRegex(ValueError, "differs from the first comparison run"):
+                run(self.root, "control", "test", False, "changed-split", respond)

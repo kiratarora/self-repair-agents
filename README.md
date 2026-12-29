@@ -44,7 +44,7 @@ From the repository root, start the browser interface and open
 .venv/bin/python scripts/serve_experiments.py
 ```
 
-Select **Start new Q&A run** on the Baseline card. The new run appears in **Saved run** and is selected automatically. Then select **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page shows live runs and can filter by condition.
+Select **Start new Q&A run** on the Baseline card. The new run appears in **Saved run** and is selected automatically. Then select **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page shows live runs and can filter by condition. Open **Compare** to choose experiments and one scored run per experiment, then see their three evaluation metrics on a shared 0–100% scale.
 
 Install the SDK into `.venv` as described above and confirm each paid action. If the console reports a missing or incompatible SDK, stop it and relaunch it with `.venv/bin/python`. The console only starts live runs. The offline commands below are available from the terminal. You can enter your own OpenAI key for a single job or export `OPENAI_API_KEY` in the terminal before starting the console. An entered key is cleared from the page after submission and used only in the job's process environment. The console does not save it to disk or browser storage. The server listens only on loopback. Each collaborator should run their own copy.
 

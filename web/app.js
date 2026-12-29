@@ -26,10 +26,13 @@ const elements = Object.fromEntries(Object.keys(names).map(name => {
   return [name, card];
 }));
 const isResults = location.pathname === "/results";
+const isCompare = location.pathname === "/compare";
 const dialog = $("#detail");
 const key = $("#api-key");
 const notice = $("#notice");
 const selected = new Map();
+const compareIncluded = new Map();
+const compareSelected = new Map();
 let state;
 let active = false;
 let refreshNumber = 0;
@@ -184,7 +187,9 @@ async function refresh() {
         trackedJob = null;
       }
     }
-    if (isResults) {
+    if (isCompare) {
+      if (changed) renderCompare();
+    } else if (isResults) {
       if (changed) renderResults();
     } else {
       $("#task-model").textContent = state.task_model;
@@ -194,7 +199,8 @@ async function refresh() {
     }
     if (changed && currentDetail) showDetail(currentDetail.run, currentDetail.view, true).catch(showError);
   } catch (error) {
-    if (isResults) $("#results-content").replaceChildren(node("p", error.message, "empty"));
+    if (isCompare) $("#compare-charts").replaceChildren(node("p", error.message, "empty"));
+    else if (isResults) $("#results-content").replaceChildren(node("p", error.message, "empty"));
     else message(error.message, true);
   }
 }
@@ -287,6 +293,110 @@ function renderResults() {
   ));
 }
 
+function scoredRuns(condition) {
+  return runRows(condition).filter(run => run.evaluation === "complete" && run.scores);
+}
+
+function compareRun(condition, runs = scoredRuns(condition)) {
+  return runs.find(run => run.id === compareSelected.get(condition)) || runs[0];
+}
+
+function renderCompare() {
+  const controls = $("#compare-controls");
+  const groups = [];
+  for (const [condition, name] of Object.entries(names)) {
+    const runs = scoredRuns(condition);
+    const choice = node("div", undefined, "compare-choice");
+    const label = node("label", undefined, "compare-toggle");
+    const checkbox = node("input");
+    checkbox.type = "checkbox";
+    checkbox.disabled = !runs.length;
+    checkbox.checked = Boolean(runs.length && compareIncluded.get(condition) !== false);
+    const color = node("span", undefined, "compare-color");
+    color.dataset.condition = condition;
+    color.setAttribute("aria-hidden", "true");
+    label.append(checkbox, color, node("span", name));
+    choice.append(label);
+
+    if (!runs.length) {
+      choice.append(node("p", "No scored runs yet", "compare-unavailable"));
+    } else {
+      const select = node("select");
+      select.setAttribute("aria-label", `Scored run for ${name}`);
+      select.disabled = !checkbox.checked;
+      select.append(...runs.map(run => new Option(savedRunLabel(run), run.id)));
+      select.value = compareRun(condition, runs).id;
+      select.addEventListener("change", () => {
+        compareSelected.set(condition, select.value);
+        renderCharts();
+      });
+      checkbox.addEventListener("change", () => {
+        compareIncluded.set(condition, checkbox.checked);
+        select.disabled = !checkbox.checked;
+        renderCharts();
+      });
+      choice.append(select);
+    }
+    groups.push(choice);
+  }
+  controls.replaceChildren(...groups);
+  renderCharts();
+}
+
+function renderCharts() {
+  const runs = Object.keys(names)
+    .filter(condition => compareIncluded.get(condition) !== false)
+    .map(condition => compareRun(condition))
+    .filter(Boolean);
+  const charts = $("#compare-charts");
+  $("#compare-status").textContent = runs.length
+    ? `Showing ${runs.length} selected ${runs.length === 1 ? "run" : "runs"}`
+    : "";
+  if (!runs.length) {
+    const hasScores = Object.keys(names).some(condition => scoredRuns(condition).length);
+    charts.replaceChildren(node("p", hasScores ? "Select an experiment to see its scores." :
+      "Run an evaluation to see scores here.", "empty"));
+    return;
+  }
+
+  const descriptions = {
+    factual_accuracy: "Avoids inaccurate or unsupported claims.",
+    task_completion: "Addresses every material part of the request.",
+    appropriate_verification: "Asks for verification when needed.",
+  };
+  const format = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
+  charts.replaceChildren(...Object.entries(metrics).map(([metric, title]) => {
+    const figure = node("figure", undefined, "metric-chart");
+    const caption = node("figcaption");
+    caption.append(node("h2", title), node("p", descriptions[metric]));
+    const rows = node("ul", undefined, "chart-rows");
+    for (const run of runs) {
+      const row = node("li", undefined, "chart-row");
+      const value = run.scores[metric];
+      const valid = Number.isFinite(value) && value >= 0 && value <= 1;
+      const label = node("span", names[run.condition], "chart-label");
+      const barSlot = node("span", undefined, "chart-slot");
+      barSlot.setAttribute("aria-hidden", "true");
+      if (valid) {
+        const bar = node("progress");
+        bar.dataset.condition = run.condition;
+        bar.max = 1;
+        bar.value = value;
+        barSlot.append(bar);
+      }
+      row.append(label, barSlot, node("strong", valid ? format.format(value) : "—", "chart-value"));
+      rows.append(row);
+    }
+    const axis = node("div", undefined, "chart-axis");
+    axis.setAttribute("aria-hidden", "true");
+    const ticks = node("div");
+    for (const tick of ["0%", "25%", "50%", "75%", "100%"]) ticks.append(node("span", tick));
+    axis.append(ticks);
+    figure.append(caption, rows, axis);
+    return figure;
+  }));
+}
+
 async function showDetail(run, view, update = false) {
   const params = new URLSearchParams({condition: run.condition, mode: "live", id: run.id});
   const data = await api(`/api/run?${params}`);
@@ -327,9 +437,12 @@ async function showDetail(run, view, update = false) {
 
 $("#close-detail").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {currentDetail = null;});
-$(isResults ? "#results-nav" : "#run-nav").setAttribute("aria-current", "page");
-$(isResults ? "#results-page" : "#experiments-page").hidden = false;
-if (isResults) {
+const page = isCompare ? "compare" : isResults ? "results" : "experiments";
+$(isCompare ? "#compare-nav" : isResults ? "#results-nav" : "#run-nav").setAttribute("aria-current", "page");
+$(`#${page}-page`).hidden = false;
+if (isCompare) {
+  $("#compare-status").textContent = "Loading scored runs…";
+} else if (isResults) {
   for (const [value, label] of Object.entries(names)) $("#filter-condition").add(new Option(label, value));
   $("#filter-condition").addEventListener("change", renderResults);
 } else {

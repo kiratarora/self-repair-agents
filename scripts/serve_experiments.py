@@ -18,6 +18,7 @@ from scripts.freeze_scaffolding import comparison_dataset, test_inputs
 
 ALL_CONDITIONS = (BASELINE, *CONDITIONS)
 ASSETS = {"/": ("index.html", "text/html"), "/results": ("index.html", "text/html"),
+          "/compare": ("index.html", "text/html"),
           "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 
 

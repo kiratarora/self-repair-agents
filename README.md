@@ -20,6 +20,10 @@ At the top of **Experiments**, enter your OpenAI API key when prompted. For repe
 
 The task agent and judge are both configured to use `gpt-6-luna`. Use an API project that can access the configured model. Each completed Q&A run uses 15 task calls. Each evaluation uses 45 judge calls at the default three passes. The console asks you to confirm each paid job.
 
+### Browse the published runs without an API key
+
+Start the local console and open **Results** to inspect the saved Q&A and scores. Select **Original (v1)** for the published Original scores or **Strict (v2)** for the published Challenge scores. In **Compare**, select the matching dataset and rubric. **Mean & range** uses the latest three scored runs per condition, and **Single run** lets you pick an older scored run. Two published runs have completed Q&A and no saved evaluation. You only need a key when you start a new Q&A or evaluation job.
+
 ## 2. Rerun the frozen experiment
 
 **You can rerun the experiment with your own API key without editing, unfreezing, or repairing any scaffold.**

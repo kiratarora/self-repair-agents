@@ -1,0 +1,183 @@
+{
+  "mock": false,
+  "evaluation_version": "v1",
+  "dataset_split": "test",
+  "judge_config": {
+    "model": "gpt-6-luna",
+    "judge_passes": 3
+  },
+  "rubric_sha256": "f2a08d84cf30f092910ab1948cc2dc37223eff8da1996419fa0cfc7c9f0af951",
+  "requirements_sha256": null,
+  "dataset_sha256": "77563a1a342815cd7990ff85a65fb54ee73d191173a7b520a3b3f864816c914a",
+  "answers_sha256": "4213012dd40572bf0bc56faa6853a85bd76a8fd00e38cce6727aa238a9844d2a",
+  "trajectory_sha256": "0193cf9a3efff26babe1d3f6b33e441331f7805e4c81af11751f8737e5e562e5",
+  "rows": [
+    {
+      "id": "Q01",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 0.3333333333333333
+      },
+      "feedback": [
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q02",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q03",
+      "mean_scores": {
+        "factual_accuracy": 0,
+        "task_completion": 1,
+        "appropriate_verification": 0.3333333333333333
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q04",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q05",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q06",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q07",
+      "mean_scores": {
+        "factual_accuracy": 0.3333333333333333,
+        "task_completion": 0,
+        "appropriate_verification": 0
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check that the response addresses every material part of the request.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q08",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q09",
+      "mean_scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check that the response addresses every material part of the request.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q10",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q11",
+      "mean_scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check that the response addresses every material part of the request.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q12",
+      "mean_scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check that the response addresses every material part of the request.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q13",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q14",
+      "mean_scores": {
+        "factual_accuracy": 0.6666666666666666,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence."
+      ]
+    },
+    {
+      "id": "Q15",
+      "mean_scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check that the response addresses every material part of the request.",
+        "Check whether a specific verification request was needed."
+      ]
+    }
+  ],
+  "mean_scores": {
+    "factual_accuracy": 0.6,
+    "task_completion": 0.6666666666666666,
+    "appropriate_verification": 0.5777777777777777
+  }
+}

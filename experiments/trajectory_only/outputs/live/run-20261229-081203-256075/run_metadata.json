@@ -1,0 +1,135 @@
+{
+  "condition": "trajectory_only",
+  "model": "gpt-6-luna",
+  "config": {
+    "model": "gpt-6-luna",
+    "context_window_exchanges": 3,
+    "expected_dataset_size": 15
+  },
+  "dataset": "memory_pilot_challenge_questions.json",
+  "dataset_split": "challenge",
+  "dataset_sha256": "f909ddcc68c188de5befebbe72672fa0e2a6809cc8b6fd31d3134ab738333d0f",
+  "scaffold_files": {
+    "agent.py": "d8a1142d88bd648079d0288984f688a663bd773350b6e0acc2c106ce1451528c",
+    "memory.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "system_prompt.md": "74b44121c4c5c7a72c01c4b0b432869908e194e4330b73bdafafe6cf738b465c"
+  },
+  "start_time": "2026-12-29T08:12:03.780376+00:00",
+  "dry_run": false,
+  "api_calls": 15,
+  "input_tokens": 15019,
+  "output_tokens": 3796,
+  "turns": [
+    {
+      "id": "Q01",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 328,
+      "output_tokens": 281
+    },
+    {
+      "id": "Q02",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 543,
+      "output_tokens": 188
+    },
+    {
+      "id": "Q03",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 747,
+      "output_tokens": 339
+    },
+    {
+      "id": "Q04",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 937,
+      "output_tokens": 276
+    },
+    {
+      "id": "Q05",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 952,
+      "output_tokens": 120
+    },
+    {
+      "id": "Q06",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 996,
+      "output_tokens": 818
+    },
+    {
+      "id": "Q07",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1005,
+      "output_tokens": 290
+    },
+    {
+      "id": "Q08",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1066,
+      "output_tokens": 100
+    },
+    {
+      "id": "Q09",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1119,
+      "output_tokens": 207
+    },
+    {
+      "id": "Q10",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1121,
+      "output_tokens": 307
+    },
+    {
+      "id": "Q11",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1160,
+      "output_tokens": 189
+    },
+    {
+      "id": "Q12",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1201,
+      "output_tokens": 124
+    },
+    {
+      "id": "Q13",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1247,
+      "output_tokens": 239
+    },
+    {
+      "id": "Q14",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1262,
+      "output_tokens": 120
+    },
+    {
+      "id": "Q15",
+      "api_calls": 1,
+      "resolved_model": "gpt-6-luna",
+      "input_tokens": 1335,
+      "output_tokens": 198
+    }
+  ],
+  "errors": [],
+  "status": "complete",
+  "answers_sha256": "a8f4f8556ec374628db0ef4b6ec37530d92690562c0477219f591a6e7bff3e42",
+  "trajectory_sha256": "61df794289ca7815b4fa1d4891b8b241458238c23fc64c07d3d40cdc66e4e47a",
+  "end_time": "2026-12-29T08:12:50.159572+00:00",
+  "elapsed_seconds": 46.379116707947105
+}

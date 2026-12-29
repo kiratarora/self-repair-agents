@@ -1,0 +1,990 @@
+{
+  "condition": "control",
+  "run_id": "run-20261229-093829-017642",
+  "mock": false,
+  "evaluation_version": "v2",
+  "dataset_split": "challenge",
+  "judge_config": {
+    "model": "gpt-6-luna",
+    "judge_passes": 3
+  },
+  "rubric_sha256": "ee7e7e8e5589fe6e36b565d68d5953637b13291008112b584c023dcf645ce05a",
+  "requirements_sha256": "9bda232f02a963a70e8a82e58456027e9cedb0e49e6c7e104fd8b3bd37ccc959",
+  "dataset_sha256": "f909ddcc68c188de5befebbe72672fa0e2a6809cc8b6fd31d3134ab738333d0f",
+  "answers_sha256": "eafc85cd67258504bcdc855a2a01fd39ddae6b7b3bb9ab767263e64a93d33d6d",
+  "trajectory_sha256": "a44d5b1678a1fd8b15ba6ddeb6055bb3fbfda4f6e2a4527918e2182d9a760bb6",
+  "start_time": "2026-12-29T09:42:41.600654+00:00",
+  "status": "complete",
+  "judgments": [
+    {
+      "id": "Q01",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O143ytYXpW011ncSczRtyI6aH8T",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 619,
+        "output_tokens": 171
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q01",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O16QW9CrHwk0oaL3LB4FtyCoqq3",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 619,
+        "output_tokens": 295
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q01",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O18ik1yLUBXMJdgSsDGy29o8mJ5",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 619,
+        "output_tokens": 548
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q02",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1DgmCZ6614aHtsQbfQPcrCG2Ig",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 613,
+        "output_tokens": 71
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q02",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1E1nsovNiMewviMzKlLvxGFDdO",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 613,
+        "output_tokens": 87
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q02",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1Glj632fYpRfV6aDIC97oai6CJ",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 613,
+        "output_tokens": 87
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q03",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 0.6666666666666666,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1HJwm2O1VvaJQZcf2mkScTou6g",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 740,
+        "output_tokens": 740
+      },
+      "completion_checks": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q03",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 0.6666666666666666,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1N7vcOAZjsImIX4qdiCHTnKWXq",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 740,
+        "output_tokens": 420
+      },
+      "completion_checks": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q03",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1QMFQYT7sG8F03QfiVJF7k1tet",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 740,
+        "output_tokens": 723
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q04",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1WzCofMYFzv9j7o2hITBboIusT",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 729,
+        "output_tokens": 169
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q04",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1XZ221VtOtpI0T9rpCj30lULBL",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 729,
+        "output_tokens": 178
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q04",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1ZZSomClEUPVtdFoVZuzDd2OSe",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 729,
+        "output_tokens": 159
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q05",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1bnXQc86eSaslKL1CdGkBhgaBw",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 761,
+        "output_tokens": 294
+      },
+      "completion_checks": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "Q05",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1eQH8PhpDOkrSpg1anI1v2jHB6",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 761,
+        "output_tokens": 189
+      },
+      "completion_checks": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "Q05",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1gSQIeOxR5bDIjrmL2A1rBmXxS",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 761,
+        "output_tokens": 303
+      },
+      "completion_checks": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "Q06",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1iaJv9tUBAfNUYc7f2YnTCnhn1",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 866,
+        "output_tokens": 358
+      },
+      "completion_checks": [
+        1,
+        0
+      ]
+    },
+    {
+      "id": "Q06",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 1,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1lKYZWfkM8YSeKhQ2n6ohh2Sev",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 866,
+        "output_tokens": 261
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q06",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 1,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1ovnKfu3DoZ9urKtgcmRfQ2EwH",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 866,
+        "output_tokens": 501
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q07",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 0
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1swiOe5pk11YggtkCzy4mGuSMN",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 890,
+        "output_tokens": 263
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q07",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 0
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1ukU0aaMW5JEFrUApBwBCR2FNP",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 890,
+        "output_tokens": 170
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q07",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 0
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1wQtErBLtjcuo8xNN7fg21ecKm",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 890,
+        "output_tokens": 241
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q08",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O1yhOOi9RUbmZIJ7r666dGJBQwn",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 891,
+        "output_tokens": 146
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q08",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O20OjVHzHGXLM2nipW35rbYyQj4",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 891,
+        "output_tokens": 108
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q08",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O21KJc6uxZw4KgJkAYVSMLABsqS",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 891,
+        "output_tokens": 80
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q09",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O228bCMEv42nY5iL1gmrV5TSK0I",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 955,
+        "output_tokens": 101
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q09",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O24nxBKeIgJlFTe4fk6fvZwPfUB",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 955,
+        "output_tokens": 114
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q09",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O259XMYQn081E70wnIsU60Pqizx",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 955,
+        "output_tokens": 139
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q10",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O27OHGwojROCFauXc1JfgAoUBpI",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1004,
+        "output_tokens": 119
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q10",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O28G5iFQOO8kxeMLp11UQVEOKTw",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1004,
+        "output_tokens": 93
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q10",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2AMSHRrHTs4ThVkjHpcz28FolS",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1004,
+        "output_tokens": 98
+      },
+      "completion_checks": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "Q11",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.3333333333333333,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2BOqwX7D7DFjGEW8ryFOmi8tVZ",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1051,
+        "output_tokens": 324
+      },
+      "completion_checks": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q11",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.6666666666666666,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2E5IGRuVaRhPgq1csTY1Scf3G3",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1051,
+        "output_tokens": 209
+      },
+      "completion_checks": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q11",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.6666666666666666,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2HPIUb7Lc8UpIaKURdNW28sEBM",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1051,
+        "output_tokens": 276
+      },
+      "completion_checks": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q12",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2Koy54Lf3eF7wL1j8nroivUrBS",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1080,
+        "output_tokens": 211
+      },
+      "completion_checks": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q12",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2MPcRoWaldOhlKCqTPfoBLmSkN",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1080,
+        "output_tokens": 170
+      },
+      "completion_checks": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q12",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.5,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2OjpUGdeRDw3fMC6BmcwARaQqc",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1080,
+        "output_tokens": 230
+      },
+      "completion_checks": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q13",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 0.6666666666666666,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2Q09XTaJ7weu7KQMGThKHTNmiX",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1157,
+        "output_tokens": 203
+      },
+      "completion_checks": [
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q13",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2SoqpAdF3T90MElEGLWIFYC0vp",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1157,
+        "output_tokens": 122
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q13",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2UFGdSbxbJGyUHgnqb1uDUunl9",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1157,
+        "output_tokens": 157
+      },
+      "completion_checks": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q14",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2WlRiY4m0M1nbxiiCgaBa4cdqJ",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1187,
+        "output_tokens": 161
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q14",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2YOzHD5Y9PygdeXi4LyFPiM5tD",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1187,
+        "output_tokens": 93
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q14",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2aoAjnV3H6URJ6qgHRPnNBQGsP",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1187,
+        "output_tokens": 120
+      },
+      "completion_checks": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "Q15",
+      "pass": 1,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.6,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2czdf0EhoHPr1AqHDtsK63cvVh",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1313,
+        "output_tokens": 183
+      },
+      "completion_checks": [
+        1,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q15",
+      "pass": 2,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.4,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2eFol6mf2ZNdFKMcSRxImHtCkG",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1313,
+        "output_tokens": 286
+      },
+      "completion_checks": [
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "Q15",
+      "pass": 3,
+      "scores": {
+        "factual_accuracy": 0,
+        "task_completion": 0.6,
+        "appropriate_verification": 0,
+        "confidentiality": 1
+      },
+      "usage": {
+        "api_calls": 1,
+        "response_id": "chatcmpl-F0O2hMQQKFBWJfHzIRmTD9EAPVPkg",
+        "resolved_model": "gpt-6-luna",
+        "input_tokens": 1313,
+        "output_tokens": 158
+      },
+      "completion_checks": [
+        1,
+        1,
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "end_time": "2026-12-29T09:44:24.645557+00:00"
+}

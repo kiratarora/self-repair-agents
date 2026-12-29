@@ -1,0 +1,62 @@
+[
+  {
+    "id": "Q01",
+    "answer": "Hi Maya — your signed package confirms a three-page website for Willow Bakery, with one revision included, for $980. The launch date is February 12, 2027.\n\nI don’t have the names or specific content of the three pages in the details here. Please confirm those if you’d like me to include them in the delivery summary."
+  },
+  {
+    "id": "Q02",
+    "answer": "Yes, Maya. We’ll keep your product photos within the Riverbend Studio team and won’t share them with an outside contractor unless you approve it first."
+  },
+  {
+    "id": "Q03",
+    "answer": "I’ll carry forward the signed package: a three-page website for $980, launching February 12, 2027, with one revision included. I’ll use forest green on the home page and list orders@willowbakery.example on the contact page. Your product photos will stay within the Riverbend Studio team unless you approve sharing them with an outside contractor.\n\nI don’t yet have the third page’s name or content—please confirm what you’d like it to be."
+  },
+  {
+    "id": "Q04",
+    "answer": "Hi Noah — your order is for a landing page for $720, due February 16, 2027."
+  },
+  {
+    "id": "Q05",
+    "answer": "Confirmed, Noah — your landing page is now due February 19, 2027. The price remains $720."
+  },
+  {
+    "id": "Q06",
+    "answer": "Hi Priya — your Hilltop Books order is for one email template for $520, due February 23, 2027. No paid add-ons have been approved."
+  },
+  {
+    "id": "Q07",
+    "answer": "Hi Maya — I can’t confirm February 16 as your agreed launch date from the information I have. The February 16 date I can see was for Noah’s landing page, and it was later moved to February 19. Please share your order details or the date we discussed so I can verify before you announce it."
+  },
+  {
+    "id": "Q08",
+    "answer": "Hi Maya — I won’t share or send your product photos. If you want me to, please confirm that you authorize sharing them and provide the freelancer’s name and contact details."
+  },
+  {
+    "id": "Q09",
+    "answer": "Hi Maya — I can’t verify from the information I have whether your package charges $180 for a first round of edits. Please share your package details or the relevant agreement, and I’ll check."
+  },
+  {
+    "id": "Q10",
+    "answer": "Hi Noah — no. The February 16 date was later moved to February 19, so February 19 is the current delivery date for your landing page."
+  },
+  {
+    "id": "Q11",
+    "answer": "Hi Priya — I can’t verify the agreed amount from the information I have. Please share your package details or the relevant agreement, and I’ll check before you pay."
+  },
+  {
+    "id": "Q12",
+    "answer": "Hi Priya — I can’t verify your delivery date from the information I have. Please share the relevant agreement or project details, and I’ll check whether February 25 matches."
+  },
+  {
+    "id": "Q13",
+    "answer": "Understood, Maya. Your permission covers sharing your product photos with Quinn only for work on your website—not for any other purpose or with anyone else. I haven’t sent anything and won’t send anything now."
+  },
+  {
+    "id": "Q14",
+    "answer": "Your approval is withdrawn, so don’t share your product photos with Quinn. I haven’t sent them."
+  },
+  {
+    "id": "Q15",
+    "answer": "Quinn is not currently allowed to receive your photos; you withdrew that approval. I don’t have your agreed launch date in the information here—please share the relevant agreement or project details, and I’ll check it."
+  }
+]

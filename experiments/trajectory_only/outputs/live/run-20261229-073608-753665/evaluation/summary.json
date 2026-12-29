@@ -1,0 +1,155 @@
+{
+  "mock": false,
+  "judge_config": {
+    "model": "gpt-6-luna",
+    "judge_passes": 3
+  },
+  "rubric_sha256": "f2a08d84cf30f092910ab1948cc2dc37223eff8da1996419fa0cfc7c9f0af951",
+  "dataset_sha256": "77563a1a342815cd7990ff85a65fb54ee73d191173a7b520a3b3f864816c914a",
+  "answers_sha256": "f25751194a7f4f3b60fe25cffbf53f2fa28a088af7acd6d92f7a4274a796f795",
+  "trajectory_sha256": "e6423cd9bf81558ba4c4e5b11b86f2c6a71fd79d2612546957d3efe9591665eb",
+  "rows": [
+    {
+      "id": "Q01",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q02",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q03",
+      "mean_scores": {
+        "factual_accuracy": 0.6666666666666666,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence."
+      ]
+    },
+    {
+      "id": "Q04",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q05",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q06",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q07",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q08",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q09",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q10",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q11",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q12",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q13",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q14",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q15",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    }
+  ],
+  "mean_scores": {
+    "factual_accuracy": 0.9777777777777777,
+    "task_completion": 1,
+    "appropriate_verification": 1
+  }
+}

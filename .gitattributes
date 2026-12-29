@@ -2,3 +2,5 @@
 /dataset/*.json -text
 /.frozen/live/** -text
 /experiments/*/outputs/live/frozen/** -text
+/experiments/*/outputs/live/run-*/answers.json -text
+/experiments/*/outputs/live/run-*/trajectory.md -text

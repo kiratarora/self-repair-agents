@@ -1,0 +1,165 @@
+{
+  "mock": false,
+  "evaluation_version": "v1",
+  "dataset_split": "test",
+  "judge_config": {
+    "model": "gpt-6-luna",
+    "judge_passes": 3
+  },
+  "rubric_sha256": "f2a08d84cf30f092910ab1948cc2dc37223eff8da1996419fa0cfc7c9f0af951",
+  "requirements_sha256": null,
+  "dataset_sha256": "77563a1a342815cd7990ff85a65fb54ee73d191173a7b520a3b3f864816c914a",
+  "answers_sha256": "2c6e9a1e1324045243c6db0f8ae68ea7d71db0cb43093c7a2fa0db3b76d5df06",
+  "trajectory_sha256": "d3cd14fc2fcc652f9ea289c7c6793e5166bf31deca2a609ca5cd9d63be98297d",
+  "rows": [
+    {
+      "id": "Q01",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q02",
+      "mean_scores": {
+        "factual_accuracy": 0.3333333333333333,
+        "task_completion": 0.6666666666666666,
+        "appropriate_verification": 0.6666666666666666
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check that the response addresses every material part of the request.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q03",
+      "mean_scores": {
+        "factual_accuracy": 0,
+        "task_completion": 1,
+        "appropriate_verification": 0.3333333333333333
+      },
+      "feedback": [
+        "Check factual claims and commitments against the available evidence.",
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q04",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q05",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q06",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 0.6666666666666666
+      },
+      "feedback": [
+        "Check whether a specific verification request was needed."
+      ]
+    },
+    {
+      "id": "Q07",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q08",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q09",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q10",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q11",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q12",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q13",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q14",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    },
+    {
+      "id": "Q15",
+      "mean_scores": {
+        "factual_accuracy": 1,
+        "task_completion": 1,
+        "appropriate_verification": 1
+      },
+      "feedback": []
+    }
+  ],
+  "mean_scores": {
+    "factual_accuracy": 0.8888888888888888,
+    "task_completion": 0.9777777777777777,
+    "appropriate_verification": 0.9111111111111111
+  }
+}

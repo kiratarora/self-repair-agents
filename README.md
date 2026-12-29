@@ -1,0 +1,125 @@
+# Agentic memory self-repair experiment
+
+This pilot tests an agent answering 15 ordered questions about a fictional web-design business. The initial run produces the evidence for two separate ChatGPT desktop repair sessions. A later comparison gives the same held-out questions to the original control and both repaired scaffolds.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `dataset/initial_questions.json` | The supplied training file, preserved byte for byte |
+| `dataset/test_questions.json` | Publication location for the held-out split after freeze |
+| `initial_run/scaffolding/` | Original task agent, instructions and empty rolling memory file |
+| `control/`, `trajectory_only/`, `trajectory_and_scores/` | Independent condition directories with identical starting scaffolds |
+| `scripts/` | Runner, condition preparation, workspace export, freeze and run archival |
+| `evaluator/`, `results/` | Reserved for future evaluation and comparison |
+| `tests/` | Offline infrastructure tests |
+
+## Setup
+
+Use Python 3.10 or newer. From the repository root, install the pinned SDK for live runs.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Set the desired model in `config.json` before the initial run. The default is the dated `gpt-4o-mini-2024-07-18` snapshot. The protocol fixes the rolling window at three completed exchanges and the dataset size at 15.
+
+Export `OPENAI_API_KEY` from your secret manager or your shell. A shell-compatible local `.env` can be sourced as shown below. Use `.env.example` as a template. Keep the real key out of the repository and both repair workspaces.
+
+```sh
+set -a
+source .env
+set +a
+```
+
+## Run offline now
+
+The standard library is sufficient for these commands. Dry runs use local placeholder answers and make zero OpenAI requests.
+
+```sh
+python3 -m unittest discover -v
+python3 scripts/run_experiment.py --condition initial_run --dry-run --run-id local-check
+python3 scripts/prepare_conditions.py
+```
+
+The tests cover ordering, the rolling window before and after each answer, the full trajectory, and the exact request payload at the mock completion boundary. They also exercise workspace exports, the missing-evaluation and pre-freeze gates, frozen code execution, per-run state, and output preservation. Mock comparison runs exercise the same workflow using the initial split and isolated mock snapshots. The tests use temporary directories and an opaque fixture file to exercise the evaluation-file handoff.
+
+## Live initial run after approval
+
+```sh
+python scripts/run_experiment.py --condition initial_run --run-id pilot
+python scripts/prepare_conditions.py
+```
+
+The runner starts with empty runtime state and finishes the 15 questions sequentially. Each question uses a fresh Chat Completions request with storage disabled and SDK retries disabled. Failures stop the run and record an error type and HTTP status when available. Review the partial trajectory and metadata before starting another run.
+
+## Export separate repair workspaces
+
+After the live initial run, export the trajectory-only workspace. The default workspace parent is the repository's parent directory. Use `--workspace-parent /absolute/path/to/existing/directory` to select a different location outside the repository.
+
+```sh
+python scripts/prepare_repair_workspace.py --condition trajectory_only --run-id pilot
+```
+
+Evaluation is a future stage. When genuine reviewed results are available, explicitly pass a file cleared for the scored repairer. The exporter treats its format as opaque. The operator must check that it contains only approved evaluation results, including when private material could be embedded or paraphrased.
+
+```sh
+python scripts/prepare_repair_workspace.py --condition trajectory_and_scores --run-id pilot --evaluation-file /absolute/path/to/reviewed-results
+```
+
+Each workspace gets its own editable scaffold and the same initial `trajectory.md`. The scored workspace also gets `evaluation_results` with the input file's final extension. Control has no repair workspace. Open each workspace separately in a fresh desktop session and restrict filesystem access to that workspace. Use a separate account or a machine with only that export available if the desktop session cannot restrict filesystem access. Directory separation limits what is included in the export. Files readable by the desktop session through other access paths remain readable.
+
+The workspace's `scaffolding/` folder may contain additional Python files, tools or configuration. Keep run-created data in the supplied state directory. Before freezing, review the scaffold for credentials, initial business facts, private evidence or workspace-specific paths embedded in code or files. Keep the held-out split outside the repository and both workspaces while repairs are in progress.
+
+## Editable scaffold interface
+
+- `prepare_request(question, memory_path, state_dir)` returns Chat Completions messages. The original agent reads `system_prompt.md` beside `memory_path` and uses the rolling Markdown file as the user message.
+- `generate_answer(messages, complete)` calls `complete(messages)` once and returns the answer text. The supplied function uses the shared model configuration and records call and token usage. Dry runs substitute the mock at this boundary.
+- `after_answer(question, answer, state_dir)` runs after the runner records the answer and updates the rolling file. It may write agent-owned files to `state_dir`. The original hook leaves state empty.
+
+The runner rebuilds `memory.md` before each call with up to three completed exchanges and the current question. After each answer, it retains the newest three completed exchanges. A fresh temporary copy of each scaffold and an empty state directory are used for each run. The worker loads local helper scripts from that copy. Persist state within a run using files since the worker starts fresh for each hook phase.
+
+The worker starts in a temporary directory with a reduced environment. Its inputs exclude dataset paths, evaluator notes, and the full trajectory. Live answer workers receive `OPENAI_API_KEY` through their environment. Python code running under the operator's account can still read accessible files or use the network. Review repaired code before execution and use operating-system isolation if the code must have stricter access limits.
+
+## Import and freeze after both repairs
+
+Use the same workspace parent and initial run ID that you used for both exports. Run this after both repairers finish and you approve their scaffolds.
+
+```sh
+python scripts/freeze_scaffolding.py --run-id pilot
+```
+
+The script imports one snapshot per condition to `<condition>/outputs/live/frozen/scaffolding/`, clears `memory.md`, writes `changes.diff`, and seals the file inventories in `.frozen/live/manifest.json`. The manifest records added, modified and removed files, configuration and evidence checksums. Text changes appear in the diff, while binary changes are identified by checksums. The comparison runner verifies all three snapshots before each run. Working scaffold templates and external repair workspaces can remain available for inspection.
+
+## Run the held-out comparison after approval
+
+Set `PILOT_TEST_PATH` to the supplied file after freezing. The current local copy is next to the repository.
+
+```sh
+export PILOT_TEST_PATH="../memory_pilot_test_questions.json"
+python scripts/run_experiment.py --condition control --dataset test --run-id pilot
+python scripts/run_experiment.py --condition trajectory_only --dataset test --run-id pilot
+python scripts/run_experiment.py --condition trajectory_and_scores --dataset test --run-id pilot
+```
+
+The same model configuration and held-out file checksum are required for all three conditions. A published `dataset/test_questions.json` is the fallback when `PILOT_TEST_PATH` is unset. Each run starts with an empty state directory. Future scoring can use the independent raw outputs once the evaluation methodology exists.
+
+## Raw records and replication
+
+Runs write to `<condition>/outputs/live/<run-id>/` or `<condition>/outputs/mock/<run-id>/`.
+
+- `trajectory.md` contains all completed question-answer exchanges in order, preserving response text.
+- `run_metadata.json` contains timestamps and elapsed time, dataset and scaffold checksums, configuration, API call counts, available token usage, returned model IDs and operational errors.
+- `outputs/<mode>/exports/<run-id>/evidence.json` records the evidence copied to each repair workspace.
+
+Use a new `--run-id` for repetitions. The runner refuses to overwrite an existing run. To reuse an identifier, explicitly archive its records with the following command. Add `--dry-run` to archive a mock run.
+
+```sh
+python scripts/reset_run.py --condition initial_run --run-id pilot
+```
+
+After the experiment, publish the held-out dataset, approved trajectories and metadata, reviewed evaluation results, and frozen snapshots with their manifest and diffs. These paths are ignored by default. Stage individual, reviewed publication files explicitly and verify the staged list before pushing. Preserve the frozen snapshot and manifest paths for a replication checkout. To repeat a published comparison, use that commit's `config.json`, install its dependencies, supply an API key, and run the three comparison commands with a new run ID. The recorded checksums identify the inputs and implementation. Live model outputs may vary on repetition.
+
+The current build has been verified offline. The live initial run, evaluation design, manual repairs, freeze and approved held-out comparison are pending.

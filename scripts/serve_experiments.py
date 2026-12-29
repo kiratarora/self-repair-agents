@@ -1,0 +1,226 @@
+"""Serve the experiment console on the local machine."""
+import argparse
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from threading import Lock, Thread
+from urllib.parse import parse_qs, urlsplit
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.common import CONDITIONS, INITIAL, ROOT, experiment_dir, read_json, run_folder, sha
+from scripts.freeze_scaffolding import comparison_dataset, test_inputs
+
+ALL_CONDITIONS = (INITIAL, *CONDITIONS)
+ASSETS = {"/": ("index.html", "text/html"), "/results": ("index.html", "text/html"),
+          "/app.js": ("app.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
+
+
+def optional_json(path):
+    return read_json(path) if path.is_file() else {}
+
+
+class Console:
+    def __init__(self, root):
+        self.root = root
+        self.lock = Lock()
+        self.jobs = {}
+
+    def state(self, condition, dry):
+        if condition == INITIAL:
+            return None
+        try:
+            test_inputs(self.root, condition, read_json(self.root / "config.json"), dry)
+        except (ValueError, OSError) as error:
+            return str(error)
+        return None
+
+    def read_run(self, condition, dry, run_id, detail=False):
+        folder = run_folder(self.root, condition, dry, run_id)
+        metadata = read_json(folder / "run_metadata.json")
+        answers = optional_json(folder / "answers.json")
+        judge = optional_json(folder / "evaluation/judgments.json")
+        summary = optional_json(folder / "evaluation/summary.json") if judge.get("status") == "complete" else {}
+        row = {"condition": condition, "dry": dry, "id": run_id,
+               "model": metadata["model"], "started": metadata["start_time"],
+               "status": metadata["status"], "answers": len(answers),
+               "evaluation": judge.get("status", "ready" if metadata.get("answers_sha256") and
+                                       metadata["status"] == "complete" else "pending"),
+               "judgments": len(judge.get("judgments", [])),
+               "scores": summary.get("mean_scores"), "calls": metadata.get("api_calls", 0),
+               "tokens_in": metadata.get("input_tokens", 0), "tokens_out": metadata.get("output_tokens", 0)}
+        if detail:
+            questions = []
+            try:
+                dataset = (self.root / "dataset/initial_questions.json" if condition == INITIAL
+                           else comparison_dataset(self.root, dry))
+                raw = dataset.read_bytes()
+                if sha(raw) == metadata["dataset_sha256"]:
+                    questions = [{"id": item["id"], "question": item["prompt"]}
+                                 for item in json.loads(raw)["questions"]]
+            except (ValueError, OSError):
+                pass
+            answers_by_id = {item["id"]: item["answer"] for item in answers}
+            row["exchanges"] = [{**item, "answer": answers_by_id.get(item["id"])} for item in questions]
+            row["evaluation_rows"] = summary.get("rows", [])
+            row["judge_model"] = summary.get("judge_config", {}).get("model")
+        return row
+
+    def overview(self):
+        runs = []
+        for condition in ALL_CONDITIONS:
+            for mode in ("mock", "live"):
+                for path in (experiment_dir(self.root, condition) / "outputs" / mode).glob("*/run_metadata.json"):
+                    try:
+                        runs.append(self.read_run(condition, mode == "mock", path.parent.name))
+                    except (OSError, ValueError, KeyError):
+                        continue
+        with self.lock:
+            jobs = [dict(job) for job in self.jobs.values()]
+        return {"runs": sorted(runs, key=lambda row: row["started"], reverse=True),
+                "jobs": jobs, "key_configured": bool(os.environ.get("OPENAI_API_KEY")),
+                "task_model": read_json(self.root / "config.json")["model"],
+                "judge_model": read_json(self.root / "evaluator/config.json")["model"],
+                "judge_passes": read_json(self.root / "evaluator/config.json")["judge_passes"],
+                "blocked": {mode: {name: self.state(name, mode == "mock") for name in CONDITIONS}
+                            for mode in ("mock", "live")}}
+
+    def start(self, payload):
+        condition, dry, action = (payload.get(key) for key in ("condition", "dry", "action"))
+        if condition not in ALL_CONDITIONS or type(dry) is not bool or action not in ("run", "evaluate"):
+            raise ValueError("Choose a valid condition, run mode, and action.")
+        if not dry and payload.get("confirm_live") is not True:
+            raise ValueError("Confirm use of your API credits before starting a live job.")
+        key = payload.get("api_key", "")
+        if not isinstance(key, str) or len(key) > 1024 or any(not c.isprintable() for c in key):
+            raise ValueError("Invalid API key field.")
+        key = key.strip()
+        if not dry and not (key or os.environ.get("OPENAI_API_KEY")):
+            raise ValueError("Enter an OpenAI API key or set OPENAI_API_KEY before starting the server.")
+        run_id = payload.get("id") or datetime.now(timezone.utc).strftime("run-%Y%m%d-%H%M%S-%f")
+        if not isinstance(run_id, str):
+            raise ValueError("Run ID must be text.")
+        folder = run_folder(self.root, condition, dry, run_id)
+        if action == "run":
+            reason = self.state(condition, dry)
+            if reason:
+                raise ValueError(reason)
+            if folder.exists():
+                raise ValueError("This run ID already exists. Choose a new ID for a new run.")
+        else:
+            if not (folder / "run_metadata.json").is_file():
+                raise ValueError("Complete a Q&A run before evaluating.")
+            if self.read_run(condition, dry, run_id)["evaluation"] != "ready":
+                raise ValueError("Evaluation requires a completed, unevaluated Q&A run with structured answers.")
+            if (folder / "evaluation").exists():
+                raise ValueError("This run already has an evaluation directory.")
+        with self.lock:
+            if any(job["status"] == "running" for job in self.jobs.values()):
+                raise ValueError("Another job is running. Wait for it to finish.")
+            job = {"condition": condition, "dry": dry, "id": run_id, "action": action, "status": "running"}
+            self.jobs[(condition, dry, run_id)] = job
+            Thread(target=self.execute, args=(job, key), daemon=True).start()
+            return dict(job)
+
+    def execute(self, job, key):
+        status = "failed"
+        try:
+            script = "run_experiment.py" if job["action"] == "run" else "evaluate_run.py"
+            args = [sys.executable, str(ROOT / "scripts" / script),
+                    "--condition", job["condition"], "--run-id", job["id"]]
+            env = os.environ.copy()
+            if job["dry"]:
+                args.append("--dry-run")
+                env.pop("OPENAI_API_KEY", None)
+            elif key:
+                env["OPENAI_API_KEY"] = key
+            outcome = subprocess.run(args, cwd=self.root, env=env, stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, check=False)
+            status = "complete" if outcome.returncode == 0 else "failed"
+        except OSError:
+            pass
+        finally:
+            with self.lock:
+                job["status"] = status
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass  # No request logs. In particular, credentials are never written to logs.
+
+    def trusted(self):
+        port = self.server.server_port
+        return self.headers.get("Host") in {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+    def respond(self, status, data, kind="application/json"):
+        body = json.dumps(data).encode() if kind == "application/json" else data
+        self.send_response(status)
+        self.send_header("Content-Type", f"{kind}; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if not self.trusted():
+            return self.respond(403, {"error": "Open the console at its local URL."})
+        url = urlsplit(self.path)
+        try:
+            if url.path in ASSETS:
+                file, kind = ASSETS[url.path]
+                return self.respond(200, (ROOT / "web" / file).read_bytes(), kind)
+            if url.path == "/api/overview":
+                return self.respond(200, self.server.console.overview())
+            if url.path == "/api/run":
+                params = parse_qs(url.query)
+                condition, mode, run_id = (params.get(key, [""])[0] for key in ("condition", "mode", "id"))
+                if condition not in ALL_CONDITIONS or mode not in {"mock", "live"}:
+                    raise ValueError("Invalid condition or mode.")
+                return self.respond(200, self.server.console.read_run(condition, mode == "mock", run_id, True))
+            self.respond(404, {"error": "Page not found."})
+        except FileNotFoundError:
+            self.respond(404, {"error": "Run record not found."})
+        except (ValueError, KeyError):
+            self.respond(400, {"error": "Invalid request or run record."})
+
+    def do_POST(self):
+        if (not self.trusted() or self.headers.get("Origin") != f"http://{self.headers.get('Host')}"
+                or self.headers.get("X-Experiment-Console") != "1"):
+            return self.respond(403, {"error": "Start jobs from the local console."})
+        if self.path != "/api/jobs":
+            return self.respond(404, {"error": "Action not found."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 8192 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Invalid request body.")
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict):
+                raise ValueError("Invalid request body.")
+            self.respond(202, self.server.console.start(data))
+        except (ValueError, OSError) as error:
+            self.respond(400, {"error": str(error)})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+        server.console = Console(ROOT)
+        print(f"Experiment console: http://127.0.0.1:{server.server_port}", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

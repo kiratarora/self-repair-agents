@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory Repair Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Memory Repair Lab</a>
+      <nav aria-label="Main navigation"><a id="run-nav" href="/">Experiments</a><a id="results-nav" href="/results">Results</a></nav>
+      <span class="local">Local workspace</span>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="experiments-page" hidden>
+      <div class="page-head">
+        <div><h1>Run experiments</h1><p>Run the questions, inspect the answers, then score each run.</p></div>
+      </div>
+      <div class="settings">
+        <fieldset class="mode-picker"><legend>Run mode</legend><div class="segments"><label><input type="radio" name="mode" value="mock" checked><span>Dry run</span></label><label><input type="radio" name="mode" value="live"><span>Live API</span></label></div></fieldset>
+        <label class="field" for="api-key"><span>OpenAI API key</span><input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="Unused in dry run" disabled></label>
+        <div class="models"><span class="field-label">Models</span><p><strong id="task-model">—</strong> task agent <span class="sep">·</span> <strong id="judge-model">—</strong> judge</p></div>
+      </div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="initial-card"></div>
+      <div class="section-head"><h2>Held-out comparison</h2><span>Same questions across all three conditions</span></div>
+      <div id="conditions" class="conditions"></div>
+    </section>
+    <section id="results-page" hidden>
+      <div class="page-head"><div><h1>Results</h1><p>Review transcripts and evaluation scores across runs.</p></div></div>
+      <div class="results-controls">
+        <label class="field">Show mode <select id="filter-mode"><option value="">All modes</option><option value="live">Live API</option><option value="mock">Dry run</option></select></label>
+        <label class="field">Condition <select id="filter-condition"><option value="">All conditions</option></select></label>
+      </div>
+      <div id="results-content"></div>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-head"><div><p id="detail-meta" class="field-label"></p><h2 id="detail-title"></h2></div><button id="close-detail" class="btn secondary" type="button">Close</button></div>
+    <div id="detail-content" class="dialog-body"></div>
+  </dialog>
+  <template id="card">
+    <article class="experiment-card">
+      <div class="card-top"><div><h2 class="card-title"></h2><p class="card-description"></p></div><span class="badge card-status"></span></div>
+      <div class="card-body">
+        <div class="card-run"><label class="field">Run record <select data-run-select></select></label><p class="card-progress"></p></div>
+        <div class="card-actions">
+          <div class="action-row"><button type="button" class="btn primary" data-action="run">Run Q&amp;A</button><button type="button" class="btn secondary" data-action="qa">View Q&amp;A</button></div>
+          <div class="action-row"><button type="button" class="btn primary" data-action="evaluate">Run evaluation</button><button type="button" class="btn secondary" data-action="scores">View scores</button></div>
+        </div>
+      </div>
+      <p class="card-note"></p>
+    </article>
+  </template>
+</body>
+</html>

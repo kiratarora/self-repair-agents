@@ -44,7 +44,7 @@ From the repository root, start the browser interface and open
 python3 scripts/serve_experiments.py
 ```
 
-The console starts in **Dry run** mode. Select **Run Q&A** on the Initial run card, then **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Results** page lists run history with filters for dry and live runs or for a specific condition.
+The console starts in **Dry run** mode. Select **Run Q&A** on the Initial run card, then **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page lists run history with filters for dry and live runs or for a specific condition.
 
 For live runs, install the SDK as described above, switch to **Live API**, and confirm each paid action. You can enter your own OpenAI key for a single job or export `OPENAI_API_KEY` in the terminal before starting the console. An entered key is cleared from the page after submission and used only in the job's process environment. The console does not save it to disk or browser storage. The server listens only on loopback. Each collaborator should run their own copy.
 

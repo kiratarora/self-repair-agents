@@ -61,6 +61,22 @@ function pct(value) {
   return typeof value === "number" ? `${Math.round(value * 100)}%` : "—";
 }
 
+const savedRunDate = new Intl.DateTimeFormat(undefined, {
+  year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+});
+
+function runLabel(run) {
+  const started = new Date(run.started);
+  const date = Number.isNaN(started.getTime()) ? "" : savedRunDate.format(started);
+  const generated = /^run-\d{8}-\d{6}-\d{6}$/.test(run.id);
+  return {name: generated && date ? date : run.id, date: generated ? "" : date};
+}
+
+function savedRunLabel(run) {
+  const {name, date} = runLabel(run);
+  return date ? `${name} · ${date}` : name;
+}
+
 function badge(label, tone = "") {
   const item = node("span", label, "badge");
   item.dataset.tone = tone;
@@ -93,7 +109,7 @@ function renderCards() {
     const options = rows.map(row => row.id);
     const oldOptions = Array.from(picker.options, option => option.value).filter(Boolean);
     if (JSON.stringify(options) !== JSON.stringify(oldOptions) || !picker.options.length) {
-      picker.replaceChildren(...(rows.length ? rows.map(row => new Option(row.id, row.id)) :
+      picker.replaceChildren(...(rows.length ? rows.map(row => new Option(savedRunLabel(row), row.id)) :
         [new Option("No runs yet", "")]));
     }
     picker.disabled = !rows.length;
@@ -233,8 +249,9 @@ function renderResults() {
     rows.map(run => {
       const title = node("div", names[run.condition]);
       title.append(node("small", run.dry ? "Dry run" : "Live API"));
-      const record = node("div", run.id);
-      record.append(node("small", new Date(run.started).toLocaleString()));
+      const {name, date} = runLabel(run);
+      const record = node("div", name);
+      if (date) record.append(node("small", date));
       const actions = node("div");
       for (const [view, label, enabled] of [["qa", "View Q&A", run.answers],
         ["scores", "View scores", run.evaluation === "complete"]]) {
@@ -261,7 +278,7 @@ async function showDetail(run, view, update = false) {
   currentDetail = {run, view};
   const content = $("#detail-content");
   const existing = update ? Array.from(content.querySelectorAll("details"), e => e.open) : [];
-  $("#detail-meta").textContent = `${names[run.condition]} · ${run.id} · ${run.dry ? "Dry run" : "Live API"}`;
+  $("#detail-meta").textContent = `${names[run.condition]} · ${savedRunLabel(run)} · ${run.dry ? "Dry run" : "Live API"}`;
   $("#detail-title").textContent = view === "qa" ? "Questions & answers" : "Evaluation scores";
   content.replaceChildren();
   if (view === "qa") {

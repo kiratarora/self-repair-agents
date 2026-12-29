@@ -7,7 +7,8 @@ This pilot tests an agent answering 15 ordered questions about a fictional web-d
 | Path | Contents |
 | --- | --- |
 | `dataset/baseline_questions.json` | The supplied training file, preserved byte for byte |
-| `dataset/test_questions.json` | Publication location for the held-out split after freeze |
+| `dataset/test_questions.json` | Local original held-out set after freeze |
+| `dataset/challenge_questions.json` | Local Challenge held-out set after freeze |
 | `experiments/baseline/scaffolding/` | Original task agent, instructions and empty rolling memory file |
 | `experiments/{control,trajectory_only,trajectory_and_scores}/` | Independent condition directories with identical starting scaffolds |
 | `scripts/` | Runner, condition preparation, repair evidence validation, freeze and run archival |
@@ -145,16 +146,15 @@ The script verifies the Baseline evidence and snapshots the two repaired scaffol
 
 ## Run the held-out comparison after approval
 
-After freezing, you can copy the unchanged held-out file to `dataset/test_questions.json` to keep the comparison inputs in the repository. The runner still accepts the external file via `PILOT_TEST_PATH`. If Control has already run, later runs must use the same dataset checksum.
+After freezing, place the unchanged held-out files at `dataset/test_questions.json` and `dataset/challenge_questions.json`. These are the default locations once the files are in the repository. Select **Original** or **Challenge** under **Held-out questions** in the console. All three held-out conditions support both sets. Baseline keeps its own question set.
 
 ```sh
-export PILOT_TEST_PATH="../memory_pilot_test_questions.json"
-python scripts/run_experiment.py --condition control --dataset test --run-id pilot
-python scripts/run_experiment.py --condition trajectory_only --dataset test --run-id pilot
-python scripts/run_experiment.py --condition trajectory_and_scores --dataset test --run-id pilot
+python scripts/run_experiment.py --condition control --dataset challenge --run-id pilot
+python scripts/run_experiment.py --condition trajectory_only --dataset challenge --run-id pilot
+python scripts/run_experiment.py --condition trajectory_and_scores --dataset challenge --run-id pilot
 ```
 
-The same model configuration and held-out file checksum are required for all three conditions. When `PILOT_TEST_PATH` is unset, the runner looks for the external file beside the repository or, after both repairs are frozen, the published `dataset/test_questions.json`. Each run starts with an empty state directory. For a single pass of the experiment, run `evaluate_run.py` with the same condition and run ID after each task run.
+The same model configuration and dataset checksum are required for all conditions within a set. Choose `--dataset test` for Original. Each run starts with empty state. Score saved answers with the same condition and run ID, and use `--evaluation-version v2` for Challenge.
 
 To measure variance across task runs as well as judge calls, run three independent held-out repetitions per condition after approval. This uses 135 task calls and 405 judge calls at the default settings, in addition to the baseline run and its evaluation.
 
@@ -162,11 +162,11 @@ To measure variance across task runs as well as judge calls, run three independe
 set -e
 for run_id in rep1 rep2 rep3; do
   for condition in control trajectory_only trajectory_and_scores; do
-    python scripts/run_experiment.py --condition "$condition" --dataset test --run-id "$run_id"
-    python scripts/evaluate_run.py --condition "$condition" --run-id "$run_id"
+    python scripts/run_experiment.py --condition "$condition" --dataset challenge --run-id "$run_id"
+    python scripts/evaluate_run.py --condition "$condition" --run-id "$run_id" --evaluation-version v2
   done
 done
-python scripts/evaluate_run.py --compare rep1 rep2 rep3
+python scripts/evaluate_run.py --compare rep1 rep2 rep3 --evaluation-version v2
 ```
 
 The comparison prints each repetition's scores and their means by condition. Repeated judging addresses variation in scoring the same answer. Repeated task runs address variation in the answers themselves. Report the results as a pilot on this one held-out set.
@@ -177,7 +177,7 @@ The challenge set contains 15 new questions. It stresses ambiguous identities, p
 
 **Challenge** is the default under **Held-out questions** for new comparison runs in the console and CLI. Frozen Control and Trajectory only can run it independently. Trajectory + scores stays locked until its repair is frozen. Use **Strict (v2)** to evaluate challenge runs. Select **Original** in the console or pass `--dataset test` to use the original set. Results identify the dataset on each row, and **Compare** filters the held-out conditions to the selected dataset. Treat the challenge as a separate follow-up because it was authored after the original pilot results were reviewed.
 
-The external default is `../memory_pilot_challenge_questions.json`. You can override the path with `PILOT_CHALLENGE_PATH` or place the reviewed publication copy at `dataset/challenge_questions.json` after freeze. Run the same file in each condition. The runner pins a separate checksum for this dataset.
+If the files are stored elsewhere, set `PILOT_TEST_PATH` for Original and `PILOT_CHALLENGE_PATH` for Challenge. The runner also checks the original Desktop filenames next to the repository when the corresponding in-repo file is missing. Both datasets are ignored by Git by default. The runner pins a separate checksum for each set.
 
 ```sh
 python scripts/run_experiment.py --condition control --dataset challenge --run-id challenge-1

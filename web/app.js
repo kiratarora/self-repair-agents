@@ -40,6 +40,8 @@ let refreshNumber = 0;
 let trackedJob;
 let currentDetail;
 let evaluationVersion = "v2";
+let heldOutSplit = "test";
+const datasetNames = {baseline: "Baseline questions", test: "Original held-out", challenge: "Challenge"};
 
 function metricLabels(version = evaluationVersion) {
   return version === "v2" ? {...metrics, confidentiality: "Confidentiality"} : metrics;
@@ -91,7 +93,8 @@ function runLabel(run) {
 
 function savedRunLabel(run) {
   const {name, date} = runLabel(run);
-  return date ? `${name} · ${date}` : name;
+  const label = date ? `${name} · ${date}` : name;
+  return run.dataset_split === "challenge" ? `${label} · Challenge` : label;
 }
 
 function badge(label, tone = "") {
@@ -158,7 +161,7 @@ function renderCards() {
     count.hidden = !rows.length;
     picker.disabled = creating || !rows.length;
     picker.value = run?.id || "";
-    const blocked = state.blocked.live[condition];
+    const blocked = (heldOutSplit === "challenge" ? state.blocked.challenge : state.blocked.live)[condition];
     const tag = pending ? ["Running", "good"] : blocked ? ["Locked", "warn"] :
       run?.evaluation === "complete" ? ["Scored", "good"] :
       run?.status === "complete" ? ["Q&A complete", "good"] :
@@ -171,6 +174,7 @@ function renderCards() {
       ? `${run.answers}/15 answered · ${run.judgments}/${15 * state.judge_passes} judgments`
       : creating ? "Waiting for the new run to start." : "New runs appear here automatically.";
     let note = run?.run_error || run?.evaluation_error || blocked || "";
+    if (!note && run?.evaluation === "unavailable") note = "Use Strict (v2) to evaluate the challenge dataset.";
     if (!note && run?.status === "complete" && !run.answers) {
       note = "This older run predates structured answers. Start a new run to view Q&A or score it.";
     }
@@ -246,6 +250,7 @@ async function launch(condition, action, row) {
   renderCards();
   try {
     const payload = {condition, action, dry: false, confirm_live: true};
+    if (action === "run" && condition !== "baseline") payload.dataset_split = heldOutSplit;
     if (action === "evaluate") {
       payload.id = row.id;
       payload.evaluation_version = evaluationVersion;
@@ -303,7 +308,7 @@ function renderResults() {
     return;
   }
   content.replaceChildren(table(
-    ["Condition", "Run", "Q&A", "Evaluation", ...Object.values(metricLabels()), "Details"],
+    ["Condition", "Run", "Dataset", "Q&A", "Evaluation", ...Object.values(metricLabels()), "Details"],
     rows.map(run => {
       const title = node("div", names[run.condition]);
       const {name, date} = runLabel(run);
@@ -321,7 +326,7 @@ function renderResults() {
         }));
         actions.append(button);
       }
-      return [title, record, `${run.answers}/15`,
+      return [title, record, datasetNames[run.dataset_split] || "—", `${run.answers}/15`,
         badge(run.evaluation === "complete" ? "Scored" : run.evaluation === "ready" ? "Ready" : run.evaluation,
           run.evaluation === "complete" ? "good" : ""), ...Object.keys(metricLabels()).map(name => pct(run.scores?.[name])), actions];
     })
@@ -329,7 +334,8 @@ function renderResults() {
 }
 
 function scoredRuns(condition) {
-  return runRows(condition).filter(run => run.evaluation === "complete" && run.scores);
+  return runRows(condition).filter(run => run.evaluation === "complete" && run.scores &&
+    (condition === "baseline" || run.dataset_split === heldOutSplit));
 }
 
 function compareRun(condition, runs = scoredRuns(condition)) {
@@ -491,6 +497,15 @@ async function showDetail(run, view, update = false) {
 
 $("#close-detail").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {currentDetail = null;});
+for (const picker of document.querySelectorAll("[data-held-out-split]")) {
+  picker.addEventListener("change", () => {
+    heldOutSplit = picker.value;
+    if (isCompare) {
+      compareSelected.clear();
+      renderCompare();
+    } else renderCards();
+  });
+}
 for (const picker of document.querySelectorAll("[data-evaluation-version]")) {
   picker.addEventListener("change", () => {
     evaluationVersion = picker.value;

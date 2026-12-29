@@ -171,6 +171,19 @@ python scripts/evaluate_run.py --compare rep1 rep2 rep3
 
 The comparison prints each repetition's scores and their means by condition. Repeated judging addresses variation in scoring the same answer. Repeated task runs address variation in the answers themselves. Report the results as a pilot on this one held-out set.
 
+## Optional harder held-out set
+
+The challenge set contains 15 new questions. It stresses ambiguous identities, partial updates, missing information, and permissions that change over time. Keep its questions and evaluation checklists away from both repairers. Baseline and the original held-out dataset continue to work as before.
+
+After both repairs are frozen, select **Challenge** under **Held-out questions** in the console. Use **Strict (v2)** for its evaluation. Results identify the dataset on each row, and **Compare** filters the held-out conditions to the selected dataset. Treat the challenge as a separate follow-up because it was authored after the original pilot results were reviewed.
+
+The external default is `../memory_pilot_challenge_questions.json`. You can override the path with `PILOT_CHALLENGE_PATH` or place the reviewed publication copy at `dataset/challenge_questions.json` after freeze. Run the same file in each condition. The runner pins a separate checksum for this dataset.
+
+```sh
+python scripts/run_experiment.py --condition control --dataset challenge --run-id challenge-1
+python scripts/evaluate_run.py --condition control --run-id challenge-1 --evaluation-version v2
+```
+
 ## Raw records and replication
 
 Runs write to `experiments/<condition>/outputs/live/<run-id>/` or `experiments/<condition>/outputs/mock/<run-id>/`.

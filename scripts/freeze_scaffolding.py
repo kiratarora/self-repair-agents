@@ -10,7 +10,7 @@ import tempfile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, BASELINE, REPAIRS, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
+from scripts.common import (CONDITIONS, BASELINE, REPAIRS, ROOT, TEST_SPLITS, copy_scaffold, experiment_dir, inventory, read_json,
                             run_arguments, run_cli, sha, write_json)
 from scripts.prepare_repair_workspace import baseline_evidence, repair_evidence
 
@@ -159,10 +159,12 @@ def freeze(root, dry_run, run_id):
     return target
 
 
-def test_inputs(root, condition, config, dry_run):
+def test_inputs(root, condition, config, dry_run, split="test"):
     frozen = frozen_path(root, dry_run)
     manifest_path = frozen / "manifest.json"
     if not manifest_path.is_file():
+        if split == "challenge":
+            raise ValueError("Freeze both repairs before opening the challenge dataset")
         if condition == REPAIRS[1]:
             raise ValueError("Freeze both repairs before running this condition")
         receipt_path = frozen / f"{condition}.json"
@@ -173,17 +175,26 @@ def test_inputs(root, condition, config, dry_run):
         if receipt["config"] != config:
             raise ValueError("Use the model configuration recorded at freeze")
         scaffold = checked_snapshot(root, condition, dry_run, receipt["files"])
-        return scaffold, comparison_dataset(root, dry_run)
+        return scaffold, comparison_dataset(root, dry_run, split)
     manifest = read_json(manifest_path)
     if config != manifest["config"]:
         raise ValueError("Use the model configuration recorded at freeze")
     for name in CONDITIONS:
         checked_snapshot(root, name, dry_run, manifest["conditions"][name]["files"])
-    return frozen_scaffold(root, condition, dry_run), comparison_dataset(root, dry_run)
+    return frozen_scaffold(root, condition, dry_run), comparison_dataset(root, dry_run, split)
 
 
-def comparison_dataset(root, dry_run):
-    if dry_run:
+def comparison_dataset(root, dry_run, split="test"):
+    if split not in TEST_SPLITS:
+        raise ValueError("Unknown held-out dataset")
+    if split == "challenge":
+        if not frozen_path(root, dry_run).joinpath("manifest.json").is_file():
+            raise ValueError("Freeze both repairs before opening the challenge dataset")
+        override = os.getenv("PILOT_CHALLENGE_PATH")
+        published = root / "dataset/challenge_questions.json"
+        external = root.parent / "memory_pilot_challenge_questions.json"
+        dataset = Path(override).expanduser() if override else published if published.is_file() else external
+    elif dry_run:
         dataset = root / "dataset/baseline_questions.json"
     elif os.getenv("PILOT_TEST_PATH"):
         dataset = Path(os.environ["PILOT_TEST_PATH"]).expanduser().resolve()
@@ -193,7 +204,8 @@ def comparison_dataset(root, dry_run):
         dataset = published if published.is_file() else external
     dataset = dataset.resolve()
     if not dataset.is_file():
-        raise ValueError("Held-out dataset missing. Set PILOT_TEST_PATH to the external test file.")
+        setting = "PILOT_CHALLENGE_PATH" if split == "challenge" else "PILOT_TEST_PATH"
+        raise ValueError(f"Held-out dataset missing. Set {setting} to the matching file.")
     if not dry_run:
         if any(part.startswith("repair_workspace_") for part in dataset.parts):
             raise ValueError("The held-out dataset must stay outside both repair workspaces")
@@ -202,12 +214,19 @@ def comparison_dataset(root, dry_run):
     return dataset
 
 
-def verify_test_dataset(root, rows, fingerprint):
+def verify_test_dataset(root, rows, fingerprint, split="test"):
     initial = read_json(root / "dataset/baseline_questions.json")["questions"]
     for test, original in zip(rows, initial, strict=True):
-        if test["depends_on"] != original["depends_on"] or test["prompt"] == original["prompt"]:
-            raise ValueError("Test split must have matched dependencies and fresh questions")
-    lock = frozen_path(root, False) / "test_dataset_sha256"
+        if test["prompt"] == original["prompt"]:
+            raise ValueError("The held-out split must use fresh questions")
+        if split == "test" and test["depends_on"] != original["depends_on"]:
+            raise ValueError("The original held-out split must preserve matched dependencies")
+    filename = "challenge_dataset_sha256" if split == "challenge" else "test_dataset_sha256"
+    lock = frozen_path(root, False) / filename
+    other_name = "test_dataset_sha256" if split == "challenge" else "challenge_dataset_sha256"
+    other = lock.with_name(other_name)
+    if other.is_file() and other.read_text() == fingerprint:
+        raise ValueError("The original and challenge datasets must be distinct")
     # Publish a fully written fingerprint atomically. All comparison runs
     # must use the same bytes even if launched concurrently.
     with tempfile.NamedTemporaryFile(dir=lock.parent, mode="w") as file:

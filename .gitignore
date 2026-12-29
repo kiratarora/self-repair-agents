@@ -11,3 +11,5 @@ repair_workspace_*/
 .frozen/
 test_questions.json
 memory_pilot_test_questions.json
+challenge_questions.json
+memory_pilot_challenge_questions.json

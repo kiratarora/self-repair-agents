@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from scripts.common import CONDITIONS, ROOT, experiment_dir, inventory, read_json, run_folder, write_json
 from scripts.evaluate_run import evaluate
-from scripts.freeze_scaffolding import freeze, freeze_control, freeze_trajectory_only, frozen_scaffold
+from scripts.freeze_scaffolding import freeze, freeze_control, freeze_trajectory_only, frozen_scaffold, verify_test_dataset
 from scripts.prepare_conditions import prepare
 from scripts.prepare_repair_workspace import export
 from scripts.reset_run import reset
@@ -162,6 +162,8 @@ def after_answer(question, answer, state_dir):
         receipt = read_json(receipt_path)
         self.assertEqual(set(receipt["evidence"]), {"trajectory.md"})
         self.assertFalse((receipt_path.parent / "manifest.json").exists())
+        with self.assertRaisesRegex(ValueError, "opening the challenge dataset"):
+            run(self.root, "control", "challenge", True, "challenge-locked")
         self.assertEqual(receipt["files"], inventory(source))
         out = run(self.root, "trajectory_only", "test", True, "early")
         self.assertEqual(read_json(out / "run_metadata.json")["scaffold_files"], receipt["files"])
@@ -177,3 +179,33 @@ def after_answer(question, answer, state_dir):
         manifest = read_json(frozen / "manifest.json")["conditions"]["trajectory_only"]
         self.assertEqual(manifest["files"], receipt["files"])
         self.assertEqual(manifest["evidence"], receipt["evidence"])
+
+
+        challenge = self.parent / "memory_pilot_challenge_questions.json"
+        challenge_rows = [{**q, "prompt": "Challenge " + q["prompt"],
+                           "completion_requirements": ["Fixture requirement"]} for q in self.rows]
+        write_json(challenge, {"questions": challenge_rows})
+        with patch.dict("os.environ", {"PILOT_CHALLENGE_PATH": str(challenge)}):
+            candidate = run(self.root, "control", "challenge", True, "challenge")
+            self.assertEqual(read_json(candidate / "run_metadata.json")["dataset_split"], "challenge")
+            with self.assertRaisesRegex(ValueError, "uses Strict"):
+                evaluate(self.root, "control", True, "challenge")
+            scores = evaluate(self.root, "control", True, "challenge", version="v2")
+            report = read_json(scores / "summary.json")
+            self.assertEqual(report["dataset_split"], "challenge")
+            self.assertEqual(report["rows"][0]["completion_breakdown"][0]["requirement"],
+                             "Fixture requirement")
+
+    def test_challenge_and_original_pin_separate_datasets(self):
+        directory = self.root / ".frozen/live"
+        directory.mkdir(parents=True)
+        original = [{**q, "prompt": "Original " + q["prompt"]} for q in self.rows]
+        challenge = [{**q, "prompt": "Challenge " + q["prompt"]} for q in self.rows]
+        verify_test_dataset(self.root, original, "original")
+        with self.assertRaisesRegex(ValueError, "must be distinct"):
+            verify_test_dataset(self.root, challenge, "original", "challenge")
+        verify_test_dataset(self.root, challenge, "challenge", "challenge")
+        self.assertEqual((directory / "test_dataset_sha256").read_text(), "original")
+        self.assertEqual((directory / "challenge_dataset_sha256").read_text(), "challenge")
+        with self.assertRaisesRegex(ValueError, "differs from the first comparison run"):
+            verify_test_dataset(self.root, challenge, "different", "challenge")

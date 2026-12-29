@@ -141,3 +141,7 @@ dialog::backdrop{background:#101e33a1}
 .completion-breakdown summary{font-weight:680;cursor:pointer}
 .completion-breakdown h3{margin-top:12px}
 .completion-breakdown ul{margin:3px 0 8px;padding-inline-start:25px}
+
+.comparison-head{align-items:end;justify-content:space-between}
+.comparison-head span{display:block;margin-top:3px}
+.comparison-picker [data-held-out-split]{margin-bottom:2px}

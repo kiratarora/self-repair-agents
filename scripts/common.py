@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "baseline"
 REPAIRS = ("trajectory_only", "trajectory_and_scores")
 CONDITIONS = ("control", *REPAIRS)
+TEST_SPLITS = ("test", "challenge")
 REQUIRED = ("agent.py", "system_prompt.md", "memory.md")
 
 

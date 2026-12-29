@@ -106,8 +106,12 @@ def evaluate(root, condition, dry_run, run_id, session=judge_session, *, version
     if (metadata["status"] != "complete" or canonical_condition(metadata["condition"]) != condition
             or metadata["dry_run"] != dry_run):
         raise ValueError("Evaluation requires a matching completed run")
-    split = root / "dataset/baseline_questions.json" if condition == BASELINE else comparison_dataset(root, dry_run)
-    questions, dataset_sha = load_questions(split, 15)
+    split = "baseline" if condition == BASELINE else metadata.get("dataset_split", "test")
+    if split == "challenge" and version != "v2":
+        raise ValueError("The challenge dataset uses Strict (v2) evaluation")
+    dataset = (root / "dataset/baseline_questions.json" if condition == BASELINE
+               else comparison_dataset(root, dry_run, split))
+    questions, dataset_sha = load_questions(dataset, 15)
     if dataset_sha != metadata["dataset_sha256"]:
         raise ValueError("Dataset does not match the run")
     answer_bytes = (folder / "answers.json").read_bytes() if metadata.get("answers_sha256") else None
@@ -129,8 +133,12 @@ def evaluate(root, condition, dry_run, run_id, session=judge_session, *, version
     requirements_sha = None
     feedback = FEEDBACK
     if version == "v2":
-        raw = (root / "evaluator/requirements_v2.json").read_bytes()
-        requirements = json.loads(raw)
+        if split == "challenge":
+            requirements = {q["id"]: q.get("completion_requirements") for q in questions}
+            raw = json.dumps(requirements, ensure_ascii=False, sort_keys=True).encode()
+        else:
+            raw = (root / "evaluator/requirements_v2.json").read_bytes()
+            requirements = json.loads(raw)
         if (set(requirements) != {q["id"] for q in questions}
                 or any(not isinstance(rows, list) or not rows
                        or any(not isinstance(item, str) or not item.strip() for item in rows)
@@ -141,7 +149,7 @@ def evaluate(root, condition, dry_run, run_id, session=judge_session, *, version
     passes = settings["judge_passes"]
     if type(passes) is not int or passes < 1:
         raise ValueError("judge_passes must be a positive integer")
-    provenance = {"evaluation_version": version,
+    provenance = {"evaluation_version": version, "dataset_split": split,
                   "judge_config": settings, "rubric_sha256": sha(rubric.encode()),
                   "requirements_sha256": requirements_sha,
                   "dataset_sha256": dataset_sha, "answers_sha256": answers_sha,

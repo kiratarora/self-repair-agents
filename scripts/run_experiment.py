@@ -12,7 +12,7 @@ import time
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, BASELINE, ROOT, canonical_condition, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
+from scripts.common import (CONDITIONS, BASELINE, ROOT, TEST_SPLITS, canonical_condition, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
@@ -76,13 +76,18 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
         dataset = root / "dataset/baseline_questions.json"
     else:
         from scripts.freeze_scaffolding import test_inputs
-        if split != "test":
-            raise ValueError("Comparison conditions use the test split")
-        scaffold, dataset = test_inputs(root, condition, config, dry_run)
+        if split not in TEST_SPLITS:
+            raise ValueError("Choose the original or challenge held-out dataset")
+        scaffold, dataset = test_inputs(root, condition, config, dry_run, split)
     rows, dataset_sha = load_questions(dataset, config["expected_dataset_size"])
+    if split == "challenge" and any(
+            not isinstance(row.get("completion_requirements"), list) or not row["completion_requirements"]
+            or any(not isinstance(item, str) or not item.strip() for item in row["completion_requirements"])
+            for row in rows):
+        raise ValueError("Challenge questions require private completion checklists")
     if condition != BASELINE and not dry_run:
         from scripts.freeze_scaffolding import verify_test_dataset
-        verify_test_dataset(root, rows, dataset_sha)
+        verify_test_dataset(root, rows, dataset_sha, split)
     if not dry_run:
         if not os.environ.get("OPENAI_API_KEY"):
             raise ValueError("Export OPENAI_API_KEY before starting a live run")
@@ -100,7 +105,7 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
         trajectory.write_text("# Experiment Trajectory\n\n", encoding="utf-8")
         start = time.monotonic()
         trace = {"condition": condition, "model": config["model"], "config": config,
-                 "dataset": dataset.name, "dataset_sha256": dataset_sha,
+                 "dataset": dataset.name, "dataset_split": split, "dataset_sha256": dataset_sha,
                  "scaffold_files": files, "start_time": now(), "dry_run": dry_run,
                  "api_calls": 0, "input_tokens": 0, "output_tokens": 0,
                  "turns": [], "errors": [], "status": "running"}
@@ -151,7 +156,7 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--condition", type=canonical_condition, choices=(BASELINE, *CONDITIONS), required=True)
-    parser.add_argument("--dataset", type=lambda split: "baseline" if split == "initial" else split, choices=("baseline", "test"))
+    parser.add_argument("--dataset", type=lambda split: "baseline" if split == "initial" else split, choices=("baseline", *TEST_SPLITS))
     run_arguments(parser)
     args = parser.parse_args()
     split = args.dataset or ("baseline" if args.condition == BASELINE else "test")

@@ -40,7 +40,12 @@
       </div>
       <div id="notice" class="notice" role="status" hidden></div>
       <div id="baseline-card"></div>
-      <div class="section-head"><h2>Held-out comparison</h2><span>Same questions across all three conditions</span></div>
+      <div class="section-head comparison-head">
+        <div><h2>Held-out comparison</h2><span>Same questions across all three conditions</span></div>
+        <label class="field">Held-out questions
+  <select data-held-out-split><option value="test">Original</option><option value="challenge">Challenge</option></select>
+</label>
+      </div>
       <div id="conditions" class="conditions"></div>
     </section>
     <section id="results-page" hidden>
@@ -67,10 +72,13 @@
           <label class="field evaluation-picker">Evaluation rubric
   <select data-evaluation-version><option value="v2">Strict (v2)</option><option value="v1">Original (v1)</option></select>
 </label>
+          <label class="field">Held-out questions
+  <select data-held-out-split><option value="test">Original</option><option value="challenge">Challenge</option></select>
+</label>
           <div id="compare-controls"></div>
         </section>
         <div class="comparison-results">
-          <p class="compare-note">Baseline uses the original questions. Control and both repair conditions use the same held-out questions.</p>
+          <p class="compare-note">Baseline uses its own questions. The other conditions are filtered to the selected held-out set.</p>
           <p id="compare-status" class="compare-status" role="status"></p>
           <div id="compare-charts"></div>
         </div>

@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, BASELINE, ROOT, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
+from scripts.common import CONDITIONS, BASELINE, ROOT, TEST_SPLITS, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
 from scripts.evaluate_run import EVALUATORS, evaluation_folder
 from scripts.freeze_scaffolding import comparison_dataset, test_inputs
 
@@ -71,11 +71,11 @@ class Console:
         self.lock = Lock()
         self.jobs = {}
 
-    def state(self, condition):
+    def state(self, condition, split="test"):
         if condition == BASELINE:
             return None
         try:
-            test_inputs(self.root, condition, read_json(self.root / "config.json"), False)
+            test_inputs(self.root, condition, read_json(self.root / "config.json"), False, split)
         except (ValueError, OSError) as error:
             return str(error)
         return None
@@ -87,13 +87,15 @@ class Console:
             raise ValueError("The web console shows live runs only.")
         answers = optional_json(folder / "answers.json")
         ready = bool(metadata.get("answers_sha256") and metadata["status"] == "complete")
+        split = "baseline" if condition == BASELINE else metadata.get("dataset_split", "test")
         evaluations = {}
         for name in EVALUATORS:
             directory = evaluation_folder(folder, name)
             judge = optional_json(directory / "judgments.json")
             summary = optional_json(directory / "summary.json") if judge.get("status") == "complete" else {}
             evaluations[name] = {
-                "evaluation": judge.get("status", "ready" if ready else "pending"),
+                "evaluation": judge.get("status", "unavailable" if split == "challenge" and name == "v1"
+                                        else "ready" if ready else "pending"),
                 "judgments": len(judge.get("judgments", [])),
                 "scores": summary.get("mean_scores"),
                 "evaluation_error": failure_message(judge.get("error")),
@@ -103,7 +105,7 @@ class Console:
                 evaluations[name]["evaluation_rows"] = summary.get("rows", [])
         row = {"condition": condition, "dry": False, "id": run_id,
                "model": metadata["model"], "started": metadata["start_time"],
-               "status": metadata["status"], "answers": len(answers),
+               "status": metadata["status"], "answers": len(answers), "dataset_split": split,
                "calls": metadata.get("api_calls", 0),
                "tokens_in": metadata.get("input_tokens", 0), "tokens_out": metadata.get("output_tokens", 0),
                "evaluation_version": version, "evaluations": evaluations, **evaluations[version]}
@@ -113,7 +115,7 @@ class Console:
             questions = []
             try:
                 dataset = (self.root / "dataset/baseline_questions.json" if condition == BASELINE
-                           else comparison_dataset(self.root, False))
+                           else comparison_dataset(self.root, False, split))
                 raw = dataset.read_bytes()
                 if sha(raw) == metadata["dataset_sha256"]:
                     questions = [{"id": item["id"], "question": item["prompt"]}
@@ -139,7 +141,8 @@ class Console:
                 "task_model": read_json(self.root / "config.json")["model"],
                 "judge_model": read_json(self.root / "evaluator/config.json")["model"],
                 "judge_passes": read_json(self.root / "evaluator/config.json")["judge_passes"],
-                "blocked": {"live": {name: self.state(name) for name in CONDITIONS}}}
+                "blocked": {"live": {name: self.state(name) for name in CONDITIONS},
+                            "challenge": {name: self.state(name, "challenge") for name in CONDITIONS}}}
 
     def start(self, payload):
         condition, action = payload.get("condition"), payload.get("action")
@@ -160,7 +163,10 @@ class Console:
             raise ValueError("Run ID must be text.")
         folder = run_folder(self.root, condition, False, run_id)
         if action == "run":
-            reason = self.state(condition)
+            split = "baseline" if condition == BASELINE else payload.get("dataset_split", "test")
+            if condition != BASELINE and split not in TEST_SPLITS:
+                raise ValueError("Unknown held-out dataset")
+            reason = self.state(condition, split)
             if reason:
                 raise ValueError(reason)
             if folder.exists():
@@ -182,6 +188,8 @@ class Console:
             job = {"condition": condition, "dry": False, "id": run_id, "action": action, "status": "running"}
             if action == "evaluate":
                 job["evaluation_version"] = version
+            else:
+                job["dataset_split"] = split
             self.jobs[(condition, run_id)] = job
             Thread(target=self.execute, args=(job, key), daemon=True).start()
             return dict(job)
@@ -194,6 +202,8 @@ class Console:
                     "--condition", job["condition"], "--run-id", job["id"]]
             if job["action"] == "evaluate":
                 args.extend(("--evaluation-version", job["evaluation_version"]))
+            elif "dataset_split" in job:
+                args.extend(("--dataset", job["dataset_split"]))
             env = os.environ.copy()
             if key:
                 env["OPENAI_API_KEY"] = key

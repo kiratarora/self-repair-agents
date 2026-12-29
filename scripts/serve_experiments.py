@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 from threading import Lock, Thread
@@ -40,6 +41,27 @@ def failure_message(error):
         cause = f"OpenAI request failed with HTTP {status}." if status else f"Run stopped with {error_type}."
     question = error.get("id")
     return f"{question}: {cause}" if question else cause
+
+
+def configured_api_key(root):
+    """Read a literal OPENAI_API_KEY assignment without executing .env."""
+    try:
+        lines = (root / ".env").read_text(encoding="utf-8-sig").splitlines()
+    except (OSError, UnicodeError):
+        lines = []
+    key = ""
+    for line in lines:
+        name, separator, value = line.strip().removeprefix("export ").partition("=")
+        if separator and name.strip() == "OPENAI_API_KEY":
+            try:
+                parts = shlex.split(value, comments=True)
+            except ValueError:
+                parts = []
+            key = parts[0] if len(parts) == 1 else ""
+    if key:
+        return "dotenv", key
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    return ("environment", key) if key else (None, "")
 
 
 class Console:
@@ -104,7 +126,7 @@ class Console:
         with self.lock:
             jobs = [dict(job) for job in self.jobs.values()]
         return {"runs": sorted(runs, key=lambda row: row["started"], reverse=True),
-                "jobs": jobs, "key_configured": bool(os.environ.get("OPENAI_API_KEY")),
+                "jobs": jobs, "key_source": configured_api_key(self.root)[0],
                 "task_model": read_json(self.root / "config.json")["model"],
                 "judge_model": read_json(self.root / "evaluator/config.json")["model"],
                 "judge_passes": read_json(self.root / "evaluator/config.json")["judge_passes"],
@@ -118,12 +140,12 @@ class Console:
             raise ValueError("Choose a valid condition and action.")
         if payload.get("confirm_live") is not True:
             raise ValueError("Confirm use of your API credits before starting a live job.")
-        key = payload.get("api_key", "")
+        key = payload["api_key"] if "api_key" in payload else configured_api_key(self.root)[1]
         if not isinstance(key, str) or len(key) > 1024 or any(not c.isprintable() for c in key):
             raise ValueError("Invalid API key field.")
         key = key.strip()
-        if not (key or os.environ.get("OPENAI_API_KEY")):
-            raise ValueError("Enter an OpenAI API key or set OPENAI_API_KEY before starting the server.")
+        if not key:
+            raise ValueError("Enter an OpenAI API key at the top of the page.")
         run_id = payload.get("id") or datetime.now(timezone.utc).strftime("run-%Y%m%d-%H%M%S-%f")
         if not isinstance(run_id, str):
             raise ValueError("Run ID must be text.")

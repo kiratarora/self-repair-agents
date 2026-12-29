@@ -29,7 +29,16 @@ nav a[aria-current]{color:#fff;border-bottom-color:#90e9c9}
 .field{display:grid;gap:6px;min-width:0}
 input[type=password],select{min-height:39px;border:1px solid #cbd7e1;border-radius:7px;background:#fff;padding:7px 10px;color:var(--ink);width:100%;font-size:.9rem}
 input:disabled,select:disabled{background:#f3f6f7;color:var(--muted)}
-.settings .field{flex:1;max-width:400px}
+.key-settings{flex:1;min-width:0;max-width:435px;padding:0;border:0;margin:0}
+.key-settings legend{font-size:.875rem;font-weight:670;color:#394e60;margin-bottom:6px;padding:0}
+.key-options{display:inline-flex;max-width:100%;gap:3px;padding:3px;border-radius:8px;background:#eaf0f3;flex-wrap:wrap}
+.key-options label{position:relative;display:flex;cursor:pointer}
+.key-options input{position:absolute;opacity:0}
+.key-options span{padding:6px 10px;border-radius:6px;color:var(--muted);font-size:.9rem;font-weight:650}
+.key-options input:checked+span{background:#fff;color:var(--teal);box-shadow:0 1px 3px #142c3720}
+.key-options input:disabled+span{color:#546575;opacity:.72;cursor:default}
+.key-options input:focus-visible+span{outline:2px solid #299e86}
+#key-entry{margin-top:10px}
 .models{margin-left:auto;text-align:right}
 .models p{font-size:.875rem;color:var(--muted);padding:8px 0 4px}
 .models strong{color:var(--ink);font-weight:690}

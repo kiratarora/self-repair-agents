@@ -21,7 +21,18 @@
         <div><h1>Run experiments</h1><p>Run the questions with the OpenAI API, then inspect and evaluate the answers.</p></div>
       </div>
       <div class="settings">
-        <label class="field" for="api-key"><span>OpenAI API key</span><input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="Enter your key for this job"></label>
+        <fieldset class="key-settings">
+          <legend>OpenAI API key</legend>
+          <div class="key-options">
+            <label><input type="radio" name="key-source" id="key-configured" value="configured" disabled><span id="key-configured-label">Use configured key</span></label>
+            <label><input type="radio" name="key-source" id="key-manual" value="manual"><span>Enter a key</span></label>
+          </div>
+          <div id="key-entry" hidden>
+            <label class="field" for="api-key">Key for this job
+              <input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="Enter your OpenAI API key">
+            </label>
+          </div>
+        </fieldset>
         <div class="models"><span class="field-label">Models</span><p><strong id="task-model">—</strong> task agent <span class="sep">·</span> <strong id="judge-model">—</strong> judge</p></div>
       </div>
       <div id="notice" class="notice" role="status" hidden></div>

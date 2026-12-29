@@ -80,3 +80,31 @@ class ExperimentConsole(ExperimentFixture):
                                     "api_key": "unit-test-key", "confirm_live": True})
         self.assertFalse(self.console.jobs)
         self.assertEqual(self.console.overview()["runs"], [])
+
+    def test_dotenv_key_is_default_and_can_be_overridden_per_job(self):
+        (self.root / ".env").write_text(
+            '# Test fixture\nexport OPENAI_API_KEY = "file-test-key" # comment\n')
+        approved = {"condition": "baseline", "action": "run", "confirm_live": True}
+        with patch.dict("os.environ", {"OPENAI_API_KEY": "environment-test-key"}), patch(
+            "scripts.serve_experiments.ensure_openai_sdk"
+        ), patch("scripts.serve_experiments.Thread") as thread:
+            overview = self.console.overview()
+            self.assertEqual(overview["key_source"], "dotenv")
+            self.assertNotIn("file-test-key", json.dumps(overview))
+            self.assertNotIn("environment-test-key", json.dumps(overview))
+
+            job = self.console.start({**approved, "id": "default"})
+            self.assertEqual(thread.call_args.kwargs["args"][1], "file-test-key")
+            self.assertNotIn("file-test-key", json.dumps(job))
+            self.console.jobs.clear()
+
+            self.console.start({**approved, "id": "manual", "api_key": "manual-test-key"})
+            self.assertEqual(thread.call_args.kwargs["args"][1], "manual-test-key")
+            self.console.jobs.clear()
+
+            with self.assertRaisesRegex(ValueError, "Enter an OpenAI API key"):
+                self.console.start({**approved, "id": "empty-manual", "api_key": ""})
+            (self.root / ".env").unlink()
+            self.assertEqual(self.console.overview()["key_source"], "environment")
+            self.console.start({**approved, "id": "environment"})
+            self.assertEqual(thread.call_args.kwargs["args"][1], "environment-test-key")

@@ -35,6 +35,7 @@ const compareIncluded = new Map();
 const compareSelected = new Map();
 let state;
 let active = false;
+let keyChoice;
 let refreshNumber = 0;
 let trackedJob;
 let currentDetail;
@@ -95,8 +96,17 @@ function activeRun(condition) {
 }
 
 function configureKey() {
-  key.placeholder = state?.key_configured ? "Optional override of environment key" :
-    "Enter your key for this job";
+  const source = state?.key_source;
+  const configured = $("#key-configured");
+  const manual = $("#key-manual");
+  configured.disabled = !source;
+  $("#key-configured-label").textContent = source === "dotenv" ? "Use .env key" :
+    source === "environment" ? "Use environment key" : "No configured key";
+  manual.checked = !source || keyChoice === "manual";
+  configured.checked = !manual.checked;
+  $("#key-entry").hidden = !manual.checked;
+  key.disabled = !manual.checked;
+  if (!manual.checked) key.value = "";
 }
 
 function renderCards() {
@@ -207,6 +217,12 @@ async function refresh() {
 
 async function launch(condition, action, row) {
   if (active) return;
+  const manual = $("#key-manual").checked;
+  if (manual && !key.value.trim()) {
+    message("Enter an OpenAI API key at the top of the page.", true);
+    key.focus();
+    return;
+  }
   if (!window.confirm(action === "run"
       ? "Run this condition with your OpenAI API credits?"
       : "Run the evaluator with your OpenAI API credits?")) return;
@@ -215,7 +231,7 @@ async function launch(condition, action, row) {
   try {
     const payload = {condition, action, dry: false, confirm_live: true};
     if (action === "evaluate") payload.id = row.id;
-    if (key.value) payload.api_key = key.value;
+    if (manual) payload.api_key = key.value.trim();
     key.value = "";
     const job = await api("/api/jobs", {method: "POST",
       headers: {"Content-Type": "application/json", "X-Experiment-Console": "1"},
@@ -446,6 +462,13 @@ if (isCompare) {
   for (const [value, label] of Object.entries(names)) $("#filter-condition").add(new Option(label, value));
   $("#filter-condition").addEventListener("change", renderResults);
 } else {
+  for (const radio of document.querySelectorAll('input[name="key-source"]')) {
+    radio.addEventListener("change", () => {
+      keyChoice = radio.value;
+      configureKey();
+      if (keyChoice === "manual") key.focus();
+    });
+  }
   for (const [condition, card] of Object.entries(elements)) {
     $(condition === "baseline" ? "#baseline-card" : "#conditions").append(card);
     $("[data-run-select]", card).addEventListener("change", event => {

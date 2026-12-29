@@ -12,7 +12,7 @@ import time
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, BASELINE, ROOT, TEST_SPLITS, canonical_condition, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
+from scripts.common import (CONDITIONS, BASELINE, DEFAULT_TEST_SPLIT, ROOT, TEST_SPLITS, canonical_condition, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
@@ -159,7 +159,7 @@ def main():
     parser.add_argument("--dataset", type=lambda split: "baseline" if split == "initial" else split, choices=("baseline", *TEST_SPLITS))
     run_arguments(parser)
     args = parser.parse_args()
-    split = args.dataset or ("baseline" if args.condition == BASELINE else "test")
+    split = args.dataset or ("baseline" if args.condition == BASELINE else DEFAULT_TEST_SPLIT)
     print(run(ROOT, args.condition, split, args.dry_run, args.run_id))
 
 

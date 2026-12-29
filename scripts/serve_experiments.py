@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, BASELINE, ROOT, TEST_SPLITS, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
+from scripts.common import CONDITIONS, BASELINE, DEFAULT_TEST_SPLIT, ROOT, TEST_SPLITS, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
 from scripts.evaluate_run import EVALUATORS, evaluation_folder
 from scripts.freeze_scaffolding import comparison_dataset, test_inputs
 
@@ -163,7 +163,7 @@ class Console:
             raise ValueError("Run ID must be text.")
         folder = run_folder(self.root, condition, False, run_id)
         if action == "run":
-            split = "baseline" if condition == BASELINE else payload.get("dataset_split", "test")
+            split = "baseline" if condition == BASELINE else payload.get("dataset_split", DEFAULT_TEST_SPLIT)
             if condition != BASELINE and split not in TEST_SPLITS:
                 raise ValueError("Unknown held-out dataset")
             reason = self.state(condition, split)

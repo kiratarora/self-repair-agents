@@ -171,11 +171,11 @@ python scripts/evaluate_run.py --compare rep1 rep2 rep3
 
 The comparison prints each repetition's scores and their means by condition. Repeated judging addresses variation in scoring the same answer. Repeated task runs address variation in the answers themselves. Report the results as a pilot on this one held-out set.
 
-## Optional harder held-out set
+## Active held-out set · Challenge
 
-The challenge set contains 15 new questions. It stresses ambiguous identities, partial updates, missing information, and permissions that change over time. Keep its questions and evaluation checklists away from both repairers. Baseline and the original held-out dataset continue to work as before.
+The challenge set contains 15 new questions. It stresses ambiguous identities, partial updates, missing information, and permissions that change over time. Keep its questions, evaluation checklists, and any early held-out outputs away from both repairers. Baseline is unchanged and original held-out runs remain available for comparison within that dataset.
 
-After both repairs are frozen, select **Challenge** under **Held-out questions** in the console. Use **Strict (v2)** for its evaluation. Results identify the dataset on each row, and **Compare** filters the held-out conditions to the selected dataset. Treat the challenge as a separate follow-up because it was authored after the original pilot results were reviewed.
+**Challenge** is the default under **Held-out questions** for new comparison runs in the console and CLI. Frozen Control and Trajectory only can run it independently. Trajectory + scores stays locked until its repair is frozen. Use **Strict (v2)** to evaluate challenge runs. Select **Original** in the console or pass `--dataset test` to use the original set. Results identify the dataset on each row, and **Compare** filters the held-out conditions to the selected dataset. Treat the challenge as a separate follow-up because it was authored after the original pilot results were reviewed.
 
 The external default is `../memory_pilot_challenge_questions.json`. You can override the path with `PILOT_CHALLENGE_PATH` or place the reviewed publication copy at `dataset/challenge_questions.json` after freeze. Run the same file in each condition. The runner pins a separate checksum for this dataset.
 

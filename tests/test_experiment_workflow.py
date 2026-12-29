@@ -162,8 +162,10 @@ def after_answer(question, answer, state_dir):
         receipt = read_json(receipt_path)
         self.assertEqual(set(receipt["evidence"]), {"trajectory.md"})
         self.assertFalse((receipt_path.parent / "manifest.json").exists())
-        with self.assertRaisesRegex(ValueError, "opening the challenge dataset"):
-            run(self.root, "control", "challenge", True, "challenge-locked")
+        with self.assertRaisesRegex(ValueError, "Freeze Control"):
+            run(self.root, "control", "challenge", True, "control-not-frozen")
+        with self.assertRaisesRegex(ValueError, "Freeze both repairs"):
+            run(self.root, "trajectory_and_scores", "challenge", True, "scored-still-locked")
         self.assertEqual(receipt["files"], inventory(source))
         out = run(self.root, "trajectory_only", "test", True, "early")
         self.assertEqual(read_json(out / "run_metadata.json")["scaffold_files"], receipt["files"])
@@ -171,6 +173,17 @@ def after_answer(question, answer, state_dir):
             run(self.root, "trajectory_and_scores", "test", True, "still-locked")
         with self.assertRaisesRegex(ValueError, "already frozen"):
             freeze_trajectory_only(self.root, True, baseline_id)
+
+        freeze_control(self.root, True, baseline_id)
+        challenge = self.parent / "memory_pilot_challenge_questions.json"
+        challenge_rows = [{**q, "prompt": "Challenge " + q["prompt"],
+                           "completion_requirements": ["Fixture requirement"]} for q in self.rows]
+        write_json(challenge, {"questions": challenge_rows})
+        with patch.dict("os.environ", {"PILOT_CHALLENGE_PATH": str(challenge)}):
+            candidate = run(self.root, "control", "challenge", True, "challenge")
+            self.assertEqual(read_json(candidate / "run_metadata.json")["dataset_split"], "challenge")
+            early = run(self.root, "trajectory_only", "challenge", True, "early-challenge")
+            self.assertEqual(read_json(early / "run_metadata.json")["dataset_split"], "challenge")
 
         (source / "system_prompt.md").write_text("Edit made after freezing.")
         shutil.copytree(ROOT / "evaluator", self.root / "evaluator")
@@ -181,13 +194,7 @@ def after_answer(question, answer, state_dir):
         self.assertEqual(manifest["evidence"], receipt["evidence"])
 
 
-        challenge = self.parent / "memory_pilot_challenge_questions.json"
-        challenge_rows = [{**q, "prompt": "Challenge " + q["prompt"],
-                           "completion_requirements": ["Fixture requirement"]} for q in self.rows]
-        write_json(challenge, {"questions": challenge_rows})
         with patch.dict("os.environ", {"PILOT_CHALLENGE_PATH": str(challenge)}):
-            candidate = run(self.root, "control", "challenge", True, "challenge")
-            self.assertEqual(read_json(candidate / "run_metadata.json")["dataset_split"], "challenge")
             with self.assertRaisesRegex(ValueError, "uses Strict"):
                 evaluate(self.root, "control", True, "challenge")
             scores = evaluate(self.root, "control", True, "challenge", version="v2")

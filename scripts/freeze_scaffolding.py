@@ -163,8 +163,6 @@ def test_inputs(root, condition, config, dry_run, split="test"):
     frozen = frozen_path(root, dry_run)
     manifest_path = frozen / "manifest.json"
     if not manifest_path.is_file():
-        if split == "challenge":
-            raise ValueError("Freeze both repairs before opening the challenge dataset")
         if condition == REPAIRS[1]:
             raise ValueError("Freeze both repairs before running this condition")
         receipt_path = frozen / f"{condition}.json"
@@ -188,8 +186,6 @@ def comparison_dataset(root, dry_run, split="test"):
     if split not in TEST_SPLITS:
         raise ValueError("Unknown held-out dataset")
     if split == "challenge":
-        if not frozen_path(root, dry_run).joinpath("manifest.json").is_file():
-            raise ValueError("Freeze both repairs before opening the challenge dataset")
         override = os.getenv("PILOT_CHALLENGE_PATH")
         published = root / "dataset/challenge_questions.json"
         external = root.parent / "memory_pilot_challenge_questions.json"

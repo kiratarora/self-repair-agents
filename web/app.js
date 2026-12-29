@@ -40,7 +40,7 @@ let refreshNumber = 0;
 let trackedJob;
 let currentDetail;
 let evaluationVersion = "v2";
-let heldOutSplit = "test";
+let heldOutSplit = "challenge";
 const datasetNames = {baseline: "Baseline questions", test: "Original held-out", challenge: "Challenge"};
 
 function metricLabels(version = evaluationVersion) {

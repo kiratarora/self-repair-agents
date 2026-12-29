@@ -12,6 +12,7 @@ BASELINE = "baseline"
 REPAIRS = ("trajectory_only", "trajectory_and_scores")
 CONDITIONS = ("control", *REPAIRS)
 TEST_SPLITS = ("test", "challenge")
+DEFAULT_TEST_SPLIT = "challenge"
 REQUIRED = ("agent.py", "system_prompt.md", "memory.md")
 
 

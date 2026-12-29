@@ -1,0 +1,4 @@
+# Replication inputs are verified byte for byte.
+/dataset/*.json -text
+/.frozen/live/** -text
+/experiments/*/outputs/live/frozen/** -text

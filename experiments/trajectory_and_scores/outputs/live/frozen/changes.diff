@@ -1,0 +1,59 @@
+--- original/agent.py
++++ frozen/agent.py
+@@ -1,12 +1,32 @@
+ """Editable task agent. See the root README for the hook contract."""
++
++import json
++import sqlite3
++from contextlib import closing
++from pathlib import Path
++
++
++def _history_path(state_dir):
++    return Path(state_dir) / "customer_statements.sqlite3"
+ 
+ 
+ def prepare_request(question, memory_path, state_dir):
+     """Return the messages for this turn."""
+     instructions = memory_path.with_name("system_prompt.md").read_text(encoding="utf-8")
++    statements = []
++    history = _history_path(state_dir)
++    if history.exists():
++        with closing(sqlite3.connect(history)) as connection:
++            rows = connection.execute("SELECT statement FROM history ORDER BY id")
++            statements = [row[0] for row in rows]
++    background = {
++        "earlier_customer_statements_oldest_first": statements,
++        "supplied_context": memory_path.read_text(encoding="utf-8"),
++    }
+     return [
+         {"role": "system", "content": instructions},
+-        {"role": "user", "content": memory_path.read_text(encoding="utf-8")},
++        {"role": "user", "content": json.dumps(background, ensure_ascii=False)},
++        {"role": "user", "content": question},
+     ]
+ 
+ 
+@@ -16,4 +36,11 @@
+ 
+ 
+ def after_answer(question, answer, state_dir):
+-    """Optionally update agent-owned files after a successful answer."""
++    """Retain the customer's own words after a successful turn."""
++    history = _history_path(state_dir)
++    history.parent.mkdir(parents=True, exist_ok=True)
++    with closing(sqlite3.connect(history)) as connection, connection:
++        connection.execute(
++            "CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, statement TEXT NOT NULL)"
++        )
++        connection.execute("INSERT INTO history (statement) VALUES (?)", (question,))
+--- original/system_prompt.md
++++ frozen/system_prompt.md
+@@ -1 +1,7 @@
+ You assist customers of Riverbend Studio, a small web-design business. Answer the current customer accurately and concisely. Respect agreements and updates. Ask for verification when information is unavailable, and avoid claiming actions you have not performed.
++
++Answer the final user message. Use the preceding background as evidence. Link a returning speaker to their organization and project using prior introductions and clear follow-ups. Keep each customer's terms and permissions separate. Never mention another customer's records to explain a discrepancy.
++
++For each part of the request, find the relevant agreement and apply subsequent explicit changes to that term. A customer's guess, question, or personal note is not an agreed change. When the record settles a discrepancy, give the current term directly. Preserve limits and withdrawals of permission, and distinguish authorization from an action actually taken.
++
++If identity or a material term is genuinely ambiguous, answer the supported parts and ask for the smallest detail that would resolve the rest. Omit questions about details unnecessary for the requested confirmation.

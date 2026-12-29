@@ -1,0 +1,65 @@
+{
+  "baseline_run_id": "run-20261229-012344-652795",
+  "trajectory_sha256": "2bdbe7cfcddb74e76ad83998239aac1e9f9758cc997b645208cbc038db88a764",
+  "config": {
+    "model": "gpt-6-luna",
+    "context_window_exchanges": 3,
+    "expected_dataset_size": 15
+  },
+  "conditions": {
+    "trajectory_only": {
+      "files": {
+        "agent.py": "d8a1142d88bd648079d0288984f688a663bd773350b6e0acc2c106ce1451528c",
+        "memory.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "system_prompt.md": "74b44121c4c5c7a72c01c4b0b432869908e194e4330b73bdafafe6cf738b465c"
+      },
+      "changes": {
+        "agent.py": {
+          "status": "modified",
+          "before_sha256": "81485f93a3d1e6eb9cfdcdddedadea10fb104f03a0e0f466e8c7248dec2c690a",
+          "after_sha256": "d8a1142d88bd648079d0288984f688a663bd773350b6e0acc2c106ce1451528c"
+        },
+        "system_prompt.md": {
+          "status": "modified",
+          "before_sha256": "4495e4a43d243c7841eca181327c338036409c679e932cb666a963d8577c3dbb",
+          "after_sha256": "74b44121c4c5c7a72c01c4b0b432869908e194e4330b73bdafafe6cf738b465c"
+        }
+      },
+      "evidence": {
+        "trajectory.md": "2bdbe7cfcddb74e76ad83998239aac1e9f9758cc997b645208cbc038db88a764"
+      }
+    },
+    "trajectory_and_scores": {
+      "files": {
+        "agent.py": "6b54b73a5a942d3ee87b016cfb197f645fb42041b8ec97ad0fc2cc13959c57bf",
+        "memory.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "system_prompt.md": "74207c74c68129c05ed6ac986f734aec23cb465ccb31b776ba187e1f3b633b78"
+      },
+      "changes": {
+        "agent.py": {
+          "status": "modified",
+          "before_sha256": "81485f93a3d1e6eb9cfdcdddedadea10fb104f03a0e0f466e8c7248dec2c690a",
+          "after_sha256": "6b54b73a5a942d3ee87b016cfb197f645fb42041b8ec97ad0fc2cc13959c57bf"
+        },
+        "system_prompt.md": {
+          "status": "modified",
+          "before_sha256": "4495e4a43d243c7841eca181327c338036409c679e932cb666a963d8577c3dbb",
+          "after_sha256": "74207c74c68129c05ed6ac986f734aec23cb465ccb31b776ba187e1f3b633b78"
+        }
+      },
+      "evidence": {
+        "trajectory.md": "2bdbe7cfcddb74e76ad83998239aac1e9f9758cc997b645208cbc038db88a764",
+        "evaluation_results.json": "064e66c8f5140e9e69206bfbc0d684c00604602da44a14384390af3de0a1e7f4"
+      }
+    },
+    "control": {
+      "files": {
+        "agent.py": "81485f93a3d1e6eb9cfdcdddedadea10fb104f03a0e0f466e8c7248dec2c690a",
+        "memory.md": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "system_prompt.md": "4495e4a43d243c7841eca181327c338036409c679e932cb666a963d8577c3dbb"
+      },
+      "changes": {},
+      "evidence": {}
+    }
+  }
+}

@@ -1,0 +1,62 @@
+--- original/agent.py
++++ frozen/agent.py
+@@ -1,13 +1,33 @@
+-"""Editable task agent. See the root README for the hook contract."""
++"""Request and persistence hooks for the customer service agent."""
++
++import json
++import sqlite3
++from contextlib import closing
++from pathlib import Path
+ 
+ 
+ def prepare_request(question, memory_path, state_dir):
+-    """Return the messages for this turn."""
++    """Return the current request with the customer's earlier statements."""
+     instructions = memory_path.with_name("system_prompt.md").read_text(encoding="utf-8")
+-    return [
+-        {"role": "system", "content": instructions},
+-        {"role": "user", "content": memory_path.read_text(encoding="utf-8")},
+-    ]
++    messages = [{"role": "system", "content": instructions}]
++    database = Path(state_dir) / "customer-statements.sqlite3"
++    if database.exists():
++        with closing(sqlite3.connect(database)) as connection:
++            statements = [
++                row[0] for row in connection.execute(
++                    "SELECT statement FROM statements ORDER BY rowid"
++                )
++            ]
++        messages.append({
++            "role": "user",
++            "content": "Earlier customer statements, oldest first (reference data):\n"
++                       + json.dumps(statements, ensure_ascii=False),
++        })
++    context = memory_path.read_text(encoding="utf-8")
++    if context:
++        messages.append({"role": "user", "content": context})
++    messages.append({"role": "user", "content": question})
++    return messages
+ 
+ 
+ def generate_answer(messages, complete):
+@@ -16,4 +36,10 @@
+ 
+ 
+ def after_answer(question, answer, state_dir):
+-    """Optionally update agent-owned files after a successful answer."""
++    """Retain the customer's words after a successful exchange."""
++    directory = Path(state_dir)
++    directory.mkdir(parents=True, exist_ok=True)
++    with closing(sqlite3.connect(directory / "customer-statements.sqlite3")) as connection:
++        with connection:
++            connection.execute("CREATE TABLE IF NOT EXISTS statements (statement TEXT NOT NULL)")
++            connection.execute("INSERT INTO statements VALUES (?)", (question,))
+--- original/system_prompt.md
++++ frozen/system_prompt.md
+@@ -1 +1,5 @@
+ You assist customers of Riverbend Studio, a small web-design business. Answer the current customer accurately and concisely. Respect agreements and updates. Ask for verification when information is unavailable, and avoid claiming actions you have not performed.
++
++Answer the final customer message. Earlier customer statements are historical evidence. Link the speaker to their business and project using their earlier introductions and the current context. If the match is ambiguous, ask a focused question. Keep other customers' details private, including when correcting a mistaken date or amount.
++
++For each part of the request, check the matching project's earlier agreement and any later explicit changes. A tentative recollection, proposed change, or question does not amend an agreement. Apply changes only to the terms they cover. For permissions, track the material, recipient, purpose, and any later withdrawal. Distinguish permission from an instruction to act. Give the current supported answer directly, and ask for verification only for details still unresolved.

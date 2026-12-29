@@ -11,7 +11,8 @@ This pilot tests an agent answering 15 ordered questions about a fictional web-d
 | `experiments/initial_run/scaffolding/` | Original task agent, instructions and empty rolling memory file |
 | `experiments/{control,trajectory_only,trajectory_and_scores}/` | Independent condition directories with identical starting scaffolds |
 | `scripts/` | Runner, condition preparation, workspace export, freeze and run archival |
-| `evaluator/`, `results/` | Reserved for future evaluation and comparison |
+| `evaluator/` | LLM judge rubric and configuration |
+| `results/` | Location for published comparisons |
 | `tests/` | Offline infrastructure tests |
 
 ## Setup
@@ -40,7 +41,8 @@ The standard library is sufficient for these commands. Dry runs use local placeh
 
 ```sh
 python3 -m unittest discover -v
-python3 scripts/run_experiment.py --condition initial_run --dry-run --run-id local-check
+python3 scripts/run_experiment.py --condition initial_run --dry-run --run-id evaluation-check
+python3 scripts/evaluate_run.py --condition initial_run --dry-run --run-id evaluation-check
 python3 scripts/prepare_conditions.py
 ```
 
@@ -63,13 +65,14 @@ After the live initial run, export the trajectory-only workspace. The default wo
 python scripts/prepare_repair_workspace.py --condition trajectory_only --run-id pilot
 ```
 
-Evaluation is a future stage. When genuine reviewed results are available, explicitly pass a file cleared for the scored repairer. The exporter treats its format as opaque. The operator must check that it contains only approved evaluation results, including when private material could be embedded or paraphrased.
+Run the automated evaluator before creating the scored workspace. It uses a pinned GPT-5.4 mini judge to score factual accuracy, task completion and appropriate verification three times per answer. The judge receives the relevant private evaluator note and earlier customer messages. The scored repairer receives only per-question averages and fixed feedback tied to the checks.
 
 ```sh
-python scripts/prepare_repair_workspace.py --condition trajectory_and_scores --run-id pilot --evaluation-file /absolute/path/to/reviewed-results
+python scripts/evaluate_run.py --condition initial_run --run-id pilot
+python scripts/prepare_repair_workspace.py --condition trajectory_and_scores --run-id pilot
 ```
 
-Each workspace gets its own editable scaffold and the same initial `trajectory.md`. The scored workspace also gets `evaluation_results` with the input file's final extension. Control has no repair workspace. Open each workspace separately in a fresh desktop session and restrict filesystem access to that workspace. Use a separate account or a machine with only that export available if the desktop session cannot restrict filesystem access. Directory separation limits what is included in the export. Files readable by the desktop session through other access paths remain readable.
+Each workspace gets its own editable scaffold and the same initial `trajectory.md`. The scored workspace also gets `evaluation_results.json`. The optional `--evaluation-file` override accepts an external evaluation file only when it has been cleared for the repairer. Control has no repair workspace. Open each workspace separately in a fresh desktop session and restrict filesystem access to that workspace. Use a separate account or a machine with only that export available if the desktop session cannot restrict filesystem access. Directory separation limits what is included in the export. Files readable by the desktop session through other access paths remain readable.
 
 The workspace's `scaffolding/` folder may contain additional Python files, tools or configuration. Keep run-created data in the supplied state directory. Before freezing, review the scaffold for credentials, initial business facts, private evidence or workspace-specific paths embedded in code or files. Keep the held-out split outside the repository and both workspaces while repairs are in progress.
 
@@ -104,12 +107,29 @@ python scripts/run_experiment.py --condition trajectory_only --dataset test --ru
 python scripts/run_experiment.py --condition trajectory_and_scores --dataset test --run-id pilot
 ```
 
-The same model configuration and held-out file checksum are required for all three conditions. A published `dataset/test_questions.json` is the fallback when `PILOT_TEST_PATH` is unset. Each run starts with an empty state directory. Future scoring can use the independent raw outputs once the evaluation methodology exists.
+The same model configuration and held-out file checksum are required for all three conditions. A published `dataset/test_questions.json` is the fallback when `PILOT_TEST_PATH` is unset. Each run starts with an empty state directory. For a single pass of the experiment, run `evaluate_run.py` with the same condition and run ID after each task run.
+
+To measure variance across task runs as well as judge calls, run three independent held-out repetitions per condition after approval. This uses 135 task calls and 405 judge calls at the default settings, in addition to the initial run and its evaluation.
+
+```sh
+set -e
+for run_id in rep1 rep2 rep3; do
+  for condition in control trajectory_only trajectory_and_scores; do
+    python scripts/run_experiment.py --condition "$condition" --dataset test --run-id "$run_id"
+    python scripts/evaluate_run.py --condition "$condition" --run-id "$run_id"
+  done
+done
+python scripts/evaluate_run.py --compare rep1 rep2 rep3
+```
+
+The comparison prints each repetition's scores and their means by condition. Repeated judging addresses variation in scoring the same answer. Repeated task runs address variation in the answers themselves. Report the results as a pilot on this one held-out set.
 
 ## Raw records and replication
 
 Runs write to `experiments/<condition>/outputs/live/<run-id>/` or `experiments/<condition>/outputs/mock/<run-id>/`.
 
+- `answers.json` stores ordered question IDs and raw answers for automated evaluation. Older runs without this file need a new run ID to use the evaluator.
+- `evaluation/judgments.json` holds per-pass scores, reported models and usage. `evaluation/summary.json` contains the averages. For the initial run, `evaluation/repair_feedback.json` is the scored repairer export.
 - `trajectory.md` contains all completed question-answer exchanges in order, preserving response text.
 - `run_metadata.json` contains timestamps and elapsed time, dataset and scaffold checksums, configuration, API call counts, available token usage, returned model IDs and operational errors.
 - `experiments/<condition>/outputs/<mode>/exports/<run-id>/evidence.json` records the evidence copied to each repair workspace.
@@ -120,6 +140,6 @@ Use a new `--run-id` for repetitions. The runner refuses to overwrite an existin
 python scripts/reset_run.py --condition initial_run --run-id pilot
 ```
 
-After the experiment, publish the held-out dataset, approved trajectories and metadata, reviewed evaluation results, and frozen snapshots with their manifest and diffs. These paths are ignored by default. Stage individual, reviewed publication files explicitly and verify the staged list before pushing. Preserve the frozen snapshot and manifest paths for a replication checkout. To repeat a published comparison, use that commit's `config.json`, install its dependencies, supply an API key, and run the three comparison commands with a new run ID. The recorded checksums identify the inputs and implementation. Live model outputs may vary on repetition.
+After the experiment, publish the held-out dataset, approved trajectories and metadata, evaluation results cleared for publication, and frozen snapshots with their manifest and diffs. These paths are ignored by default. Stage individual, reviewed publication files explicitly and verify the staged list before pushing. Preserve the frozen snapshot and manifest paths for a replication checkout. To repeat a published comparison, use that commit's `config.json`, install its dependencies, supply an API key, and run the three comparison commands with a new run ID. The recorded checksums identify the inputs and implementation. Live model outputs may vary on repetition.
 
-The current build has been verified offline. The live initial run, evaluation design, manual repairs, freeze and approved held-out comparison are pending.
+The current build has been verified offline. The live initial run and automated evaluation, manual repair sessions, freeze and approved held-out comparison are pending.

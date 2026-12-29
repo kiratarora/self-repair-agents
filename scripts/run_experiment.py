@@ -101,6 +101,7 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
                  "turns": [], "errors": [], "status": "running"}
         metadata = out / "run_metadata.json"
         window = []
+        answers = []
         try:
             write_json(metadata, trace)
             for number, row in enumerate(rows, 1):
@@ -125,9 +126,12 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
                         completed = exchange(number, question, answer)
                         with trajectory.open("a", encoding="utf-8") as stream:
                             stream.write(completed + "\n---\n\n")
+                        answers.append({"id": row["id"], "answer": answer})
+                        write_json(out / "answers.json", answers)
                         window = (window + [completed])[-3:]
                         memory.write_text("\n".join(window), encoding="utf-8")
                 write_json(metadata, trace)
+            trace["answers_sha256"] = sha((out / "answers.json").read_bytes())
             trace["trajectory_sha256"] = sha(trajectory.read_bytes())
             trace["status"] = "complete"
         finally:

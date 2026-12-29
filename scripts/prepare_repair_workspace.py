@@ -41,9 +41,20 @@ def workspace_path(root, condition, dry_run, workspace_parent):
 def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=None):
     if condition not in REPAIRS:
         raise ValueError("Only repair conditions can export workspaces")
+    trajectory, metadata = initial_evidence(root, dry_run, run_id)
     if condition == REPAIRS[1]:
-        if evaluation_file is None or not evaluation_file.is_file():
-            raise ValueError("Scored workspace pending an externally supplied evaluation file")
+        if evaluation_file is None:
+            evaluation = trajectory.parent / "evaluation"
+            report = evaluation / "judgments.json"
+            evaluation_file = evaluation / "repair_feedback.json"
+            if not report.is_file() or not evaluation_file.is_file():
+                raise ValueError("Scored workspace pending automated evaluation")
+            if (read_json(report)["status"] != "complete"
+                    or read_json(evaluation_file)["trajectory_sha256"] != metadata["trajectory_sha256"]
+                    or read_json(evaluation_file)["mock"] != dry_run):
+                raise ValueError("Scored workspace requires matching, complete evaluation feedback")
+        if not evaluation_file.is_file():
+            raise ValueError("Evaluation file does not exist")
         evidence = evaluation_file.read_bytes()
         if not evidence.strip():
             raise ValueError("Evaluation file is empty")
@@ -63,7 +74,6 @@ def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=N
                 raise ValueError("Supply evaluation results without private dataset records")
     elif evaluation_file is not None:
         raise ValueError("The trajectory-only workspace accepts no evaluation file")
-    trajectory, metadata = initial_evidence(root, dry_run, run_id)
     source = experiment_dir(root, condition) / "scaffolding"
     if inventory(source) != metadata["scaffold_files"]:
         raise ValueError("Repair workspace must start from the original scaffold")

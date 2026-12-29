@@ -105,6 +105,10 @@ def test_inputs(root, condition, config, dry_run):
     for name in CONDITIONS:
         if inventory(frozen_scaffold(root, name, dry_run)) != manifest["conditions"][name]["files"]:
             raise ValueError(f"Frozen scaffold changed for {name}")
+    return frozen_scaffold(root, condition, dry_run), comparison_dataset(root, dry_run)
+
+
+def comparison_dataset(root, dry_run):
     if dry_run:
         dataset = root / "dataset/initial_questions.json"
     elif os.getenv("PILOT_TEST_PATH"):
@@ -115,7 +119,7 @@ def test_inputs(root, condition, config, dry_run):
         raise ValueError("Held-out dataset missing. Set PILOT_TEST_PATH or add dataset/test_questions.json after freeze.")
     if not dry_run and any(part.startswith("repair_workspace_") for part in dataset.parts):
         raise ValueError("The held-out dataset must stay outside both repair workspaces")
-    return frozen_scaffold(root, condition, dry_run), dataset
+    return dataset
 
 
 def verify_test_dataset(root, rows, fingerprint):

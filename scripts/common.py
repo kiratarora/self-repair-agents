@@ -1,0 +1,66 @@
+"""Shared paths, validation, and snapshots for the experiment utilities."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+
+
+ROOT = Path(__file__).resolve().parents[1]
+INITIAL = "initial_run"
+REPAIRS = ("trajectory_only", "trajectory_and_scores")
+CONDITIONS = ("control", *REPAIRS)
+REQUIRED = ("agent.py", "system_prompt.md", "memory.md")
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_json(path, value):
+    with path.with_suffix(".tmp").open("w", encoding="utf-8") as file:
+        json.dump(value, file, indent=2, ensure_ascii=False)
+        file.write("\n")
+    path.with_suffix(".tmp").replace(path)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def inventory(folder):
+    if not folder.is_dir() or folder.is_symlink():
+        raise ValueError(f"Expected a real scaffold directory at {folder}")
+    files = {}
+    for path in sorted(folder.rglob("*")):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise ValueError(f"Unsupported scaffold entry at {path}")
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc":
+            files[path.relative_to(folder).as_posix()] = sha(path.read_bytes())
+    if not set(REQUIRED).issubset(files):
+        raise ValueError(f"Expected {', '.join(REQUIRED)} in {folder}")
+    return files
+
+
+def copy_scaffold(source, target):
+    inventory(source)
+    shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+                    dirs_exist_ok=target.is_dir())
+
+
+def run_folder(root, condition, dry_run, run_id):
+    if not run_id or not run_id.isascii() or not run_id.replace("-", "").replace("_", "").isalnum():
+        raise ValueError("Run ID must contain only ASCII letters, digits, hyphens or underscores")
+    return root / condition / "outputs" / ("mock" if dry_run else "live") / run_id
+
+
+def run_arguments(parser):
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--run-id", default="pilot")
+
+
+def run_cli(main):
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError) as error:
+        argparse.ArgumentParser().exit(1, f"{error}\n")

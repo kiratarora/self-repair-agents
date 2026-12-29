@@ -104,7 +104,11 @@ function renderCards() {
   const working = active || state.jobs.some(job => job.status === "running");
   for (const [condition, card] of Object.entries(elements)) {
     const rows = runRows(condition);
-    const run = activeRun(condition);
+    const pending = state.jobs.find(job => job.condition === condition && job.dry === (mode === "mock") &&
+      job.status === "running");
+    const creating = pending?.action === "run" && selected.get(condition) === pending.id &&
+      !rows.some(row => row.id === pending.id);
+    const run = creating ? undefined : activeRun(condition);
     const picker = $("[data-run-select]", card);
     const options = rows.map(row => row.id);
     const oldOptions = Array.from(picker.options, option => option.value).filter(Boolean);
@@ -112,10 +116,21 @@ function renderCards() {
       picker.replaceChildren(...(rows.length ? rows.map(row => new Option(savedRunLabel(row), row.id)) :
         [new Option("No runs yet", "")]));
     }
-    picker.disabled = !rows.length;
+    if (creating) {
+      let placeholder = Array.from(picker.options).find(option => !option.value);
+      if (!placeholder) {
+        placeholder = new Option("", "");
+        picker.prepend(placeholder);
+      }
+      placeholder.textContent = "Creating saved run…";
+    } else {
+      for (const option of Array.from(picker.options).filter(option => !option.value)) {
+        if (rows.length) option.remove();
+        else option.textContent = "No saved runs yet";
+      }
+    }
+    picker.disabled = creating || !rows.length;
     picker.value = run?.id || "";
-    const pending = state.jobs.find(job => job.condition === condition && job.dry === (mode === "mock") &&
-      job.status === "running");
     const blocked = state.blocked[mode][condition];
     const tag = pending ? ["Running", "good"] : blocked ? ["Locked", "warn"] :
       run?.evaluation === "complete" ? ["Scored", "good"] :
@@ -126,7 +141,7 @@ function renderCards() {
 
     $(".card-progress", card).textContent = run
       ? `${run.answers}/15 answered · ${run.judgments}/${15 * state.judge_passes} judgments`
-      : "Select Run Q&A to create a run.";
+      : creating ? "Waiting for the new run to start." : "New runs appear here automatically.";
     let note = blocked || "";
     if (!note && run?.status === "complete" && !run.answers) {
       note = "This older run predates structured answers. Start a new run to view Q&A or score it.";
@@ -137,7 +152,7 @@ function renderCards() {
     buttons.evaluate.disabled = Boolean(working || run?.evaluation !== "ready");
     buttons.qa.disabled = !run?.answers;
     buttons.scores.disabled = run?.evaluation !== "complete";
-    buttons.run.textContent = pending?.action === "run" ? "Running Q&A…" : "Run Q&A";
+    buttons.run.textContent = pending?.action === "run" ? "Running Q&A…" : "Start new Q&A run";
     buttons.evaluate.textContent = pending?.action === "evaluate" ? "Evaluating…" : "Run evaluation";
   }
 }
@@ -241,7 +256,7 @@ function renderResults() {
     (!conditionFilter || conditionFilter === run.condition));
   const content = $("#results-content");
   if (!rows.length) {
-    content.replaceChildren(node("p", "No runs match these filters. Start a run on the Experiments page.", "empty"));
+    content.replaceChildren(node("p", "No saved runs match these filters. Start a new run to see it here.", "empty"));
     return;
   }
   content.replaceChildren(table(

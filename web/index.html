@@ -31,9 +31,12 @@
       <div id="conditions" class="conditions"></div>
     </section>
     <section id="results-page" hidden>
-      <div class="page-head"><div><h1>Results</h1><p>Review transcripts and evaluation scores across runs.</p></div></div>
+      <div class="page-head results-head">
+        <div><h1>Results</h1><p>Review transcripts and evaluation scores across runs.</p></div>
+        <a class="btn primary" href="/#initial-card">Start a new run</a>
+      </div>
       <div class="results-controls">
-        <label class="field">Show mode <select id="filter-mode"><option value="">All modes</option><option value="live">Live API</option><option value="mock">Dry run</option></select></label>
+        <label class="field">Show mode <select id="filter-mode"><option value="live" selected>Live API</option><option value="">All modes</option><option value="mock">Dry run</option></select></label>
         <label class="field">Condition <select id="filter-condition"><option value="">All conditions</option></select></label>
       </div>
       <div id="results-content"></div>
@@ -47,10 +50,18 @@
     <article class="experiment-card">
       <div class="card-top"><div><h2 class="card-title"></h2><p class="card-description"></p></div><span class="badge card-status"></span></div>
       <div class="card-body">
-        <div class="card-run"><label class="field">Saved run <select data-run-select></select></label><p class="card-progress"></p></div>
-        <div class="card-actions">
-          <div class="action-row"><button type="button" class="btn primary" data-action="run">Run Q&amp;A</button><button type="button" class="btn secondary" data-action="qa">View Q&amp;A</button></div>
-          <div class="action-row"><button type="button" class="btn primary" data-action="evaluate">Run evaluation</button><button type="button" class="btn secondary" data-action="scores">View scores</button></div>
+        <div class="new-run">
+          <button type="button" class="btn primary" data-action="run" disabled>Start new Q&amp;A run</button>
+          <p class="card-progress">Runs the questions and adds a new entry to Saved run.</p>
+        </div>
+        <div class="card-run">
+          <label class="field">Saved run <select data-run-select></select></label>
+          <p class="card-progress"></p>
+          <div class="card-actions" aria-label="Actions for the selected saved run">
+            <button type="button" class="btn secondary" data-action="qa" disabled>View Q&amp;A</button>
+            <button type="button" class="btn secondary" data-action="evaluate" disabled>Run evaluation</button>
+            <button type="button" class="btn secondary" data-action="scores" disabled>View scores</button>
+          </div>
         </div>
       </div>
       <p class="card-note"></p>

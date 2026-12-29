@@ -4,6 +4,8 @@ from unittest.mock import patch
 
 from scripts.common import ROOT, read_json, run_folder, write_json
 from scripts.evaluate_run import evaluate
+from scripts.freeze_scaffolding import freeze_control
+from scripts.prepare_conditions import prepare
 from scripts.run_experiment import run
 from scripts.serve_experiments import Console
 from tests.test_context_window import ExperimentFixture
@@ -12,9 +14,7 @@ from tests.test_context_window import ExperimentFixture
 class ExperimentConsole(ExperimentFixture):
     def setUp(self):
         super().setUp()
-        (self.root / "evaluator").mkdir()
-        for name in ("config.json", "rubric.md"):
-            (self.root / "evaluator" / name).write_bytes((ROOT / "evaluator" / name).read_bytes())
+        shutil.copytree(ROOT / "evaluator", self.root / "evaluator")
         self.console = Console(self.root)
 
     def test_reads_transcript_and_scores_without_exposing_private_notes(self):
@@ -143,9 +143,8 @@ class ExperimentConsole(ExperimentFixture):
         write_json(path, {**read_json(path), "dry_run": False})
         feedback = live / "evaluation/repair_feedback.json"
         write_json(feedback, {**read_json(feedback), "mock": False})
-        receipt = self.root / ".frozen/live/control.json"
-        receipt.parent.mkdir(parents=True)
-        write_json(receipt, {"baseline_run_id": run_id})
+        prepare(self.root)
+        freeze_control(self.root, False, run_id)
 
         self.assertTrue(self.console.overview()["repair_feedback_available"])
         data = self.console.scored_repair_feedback()

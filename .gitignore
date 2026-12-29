@@ -1,1 +1,13 @@
 .env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+outputs/
+repair_workspace_*/
+.frozen/
+test_questions.json
+memory_pilot_test_questions.json

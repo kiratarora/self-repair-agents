@@ -1,0 +1,5 @@
+{
+  "model": "gpt-4o-mini-2024-07-18",
+  "context_window_exchanges": 3,
+  "expected_dataset_size": 15
+}

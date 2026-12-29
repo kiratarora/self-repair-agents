@@ -107,25 +107,28 @@ function renderCards() {
       !rows.some(row => row.id === pending.id);
     const run = creating ? undefined : activeRun(condition);
     const picker = $("[data-run-select]", card);
-    const options = rows.map(row => row.id);
-    const oldOptions = Array.from(picker.options, option => option.value).filter(Boolean);
-    if (JSON.stringify(options) !== JSON.stringify(oldOptions) || !picker.options.length) {
-      picker.replaceChildren(...(rows.length ? rows.map(row => new Option(savedRunLabel(row), row.id)) :
-        [new Option("No runs yet", "")]));
-    }
-    if (creating) {
-      let placeholder = Array.from(picker.options).find(option => !option.value);
-      if (!placeholder) {
-        placeholder = new Option("", "");
-        picker.prepend(placeholder);
+    const scored = rows.filter(row => row.evaluation === "complete");
+    const other = rows.filter(row => row.evaluation !== "complete");
+    const signature = JSON.stringify([creating, rows.map(row => [row.id, row.evaluation === "complete"])]);
+    if (picker.dataset.signature !== signature) {
+      picker.dataset.signature = signature;
+      const groups = [];
+      if (creating || !rows.length) {
+        groups.push(new Option(creating ? "Creating saved run…" : "No saved runs yet", ""));
       }
-      placeholder.textContent = "Creating saved run…";
-    } else {
-      for (const option of Array.from(picker.options).filter(option => !option.value)) {
-        if (rows.length) option.remove();
-        else option.textContent = "No saved runs yet";
+      for (const [label, group] of [["Scored runs", scored], ["Other runs", other]]) {
+        if (!group.length) continue;
+        const options = node("optgroup");
+        options.label = label;
+        options.append(...group.map(row => new Option(savedRunLabel(row) +
+          (row.evaluation === "complete" ? " · Scored" : ""), row.id)));
+        groups.push(options);
       }
+      picker.replaceChildren(...groups);
     }
+    const count = $(".scored-count", card);
+    count.textContent = `${scored.length} of ${rows.length} saved runs scored`;
+    count.hidden = !rows.length;
     picker.disabled = creating || !rows.length;
     picker.value = run?.id || "";
     const blocked = state.blocked.live[condition];
@@ -137,7 +140,7 @@ function renderCards() {
     indicator.textContent = tag[0];
     indicator.dataset.tone = tag[1];
 
-    $(".card-progress", card).textContent = run
+    $("[data-run-progress]", card).textContent = run
       ? `${run.answers}/15 answered · ${run.judgments}/${15 * state.judge_passes} judgments`
       : creating ? "Waiting for the new run to start." : "New runs appear here automatically.";
     let note = run?.run_error || run?.evaluation_error || blocked || "";

@@ -8,8 +8,8 @@ This pilot tests an agent answering 15 ordered questions about a fictional web-d
 | --- | --- |
 | `dataset/initial_questions.json` | The supplied training file, preserved byte for byte |
 | `dataset/test_questions.json` | Publication location for the held-out split after freeze |
-| `initial_run/scaffolding/` | Original task agent, instructions and empty rolling memory file |
-| `control/`, `trajectory_only/`, `trajectory_and_scores/` | Independent condition directories with identical starting scaffolds |
+| `experiments/initial_run/scaffolding/` | Original task agent, instructions and empty rolling memory file |
+| `experiments/{control,trajectory_only,trajectory_and_scores}/` | Independent condition directories with identical starting scaffolds |
 | `scripts/` | Runner, condition preparation, workspace export, freeze and run archival |
 | `evaluator/`, `results/` | Reserved for future evaluation and comparison |
 | `tests/` | Offline infrastructure tests |
@@ -91,7 +91,7 @@ Use the same workspace parent and initial run ID that you used for both exports.
 python scripts/freeze_scaffolding.py --run-id pilot
 ```
 
-The script imports one snapshot per condition to `<condition>/outputs/live/frozen/scaffolding/`, clears `memory.md`, writes `changes.diff`, and seals the file inventories in `.frozen/live/manifest.json`. The manifest records added, modified and removed files, configuration and evidence checksums. Text changes appear in the diff, while binary changes are identified by checksums. The comparison runner verifies all three snapshots before each run. Working scaffold templates and external repair workspaces can remain available for inspection.
+The script imports one snapshot per condition to `experiments/<condition>/outputs/live/frozen/scaffolding/`, clears `memory.md`, writes `changes.diff`, and seals the file inventories in `.frozen/live/manifest.json`. The manifest records added, modified and removed files, configuration and evidence checksums. Text changes appear in the diff, while binary changes are identified by checksums. The comparison runner verifies all three snapshots before each run. Working scaffold templates and external repair workspaces can remain available for inspection.
 
 ## Run the held-out comparison after approval
 
@@ -108,11 +108,11 @@ The same model configuration and held-out file checksum are required for all thr
 
 ## Raw records and replication
 
-Runs write to `<condition>/outputs/live/<run-id>/` or `<condition>/outputs/mock/<run-id>/`.
+Runs write to `experiments/<condition>/outputs/live/<run-id>/` or `experiments/<condition>/outputs/mock/<run-id>/`.
 
 - `trajectory.md` contains all completed question-answer exchanges in order, preserving response text.
 - `run_metadata.json` contains timestamps and elapsed time, dataset and scaffold checksums, configuration, API call counts, available token usage, returned model IDs and operational errors.
-- `outputs/<mode>/exports/<run-id>/evidence.json` records the evidence copied to each repair workspace.
+- `experiments/<condition>/outputs/<mode>/exports/<run-id>/evidence.json` records the evidence copied to each repair workspace.
 
 Use a new `--run-id` for repetitions. The runner refuses to overwrite an existing run. To reuse an identifier, explicitly archive its records with the following command. Add `--dry-run` to archive a mock run.
 

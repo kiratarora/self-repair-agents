@@ -48,12 +48,16 @@ def copy_scaffold(source, target):
                     dirs_exist_ok=target.is_dir())
 
 
+def experiment_dir(root, condition):
+    return root / "experiments" / condition
+
+
 def run_folder(root, condition, dry_run, run_id):
     if not run_id or not run_id.isascii() or not run_id.replace("-", "").replace("_", "").isalnum():
         raise ValueError("Run ID must contain only ASCII letters, digits, hyphens or underscores")
     if run_id in {"archive", "exports", "frozen"}:
         raise ValueError("Run ID is reserved")
-    return root / condition / "outputs" / ("mock" if dry_run else "live") / run_id
+    return experiment_dir(root, condition) / "outputs" / ("mock" if dry_run else "live") / run_id
 
 
 def run_arguments(parser):

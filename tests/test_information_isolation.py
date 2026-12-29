@@ -1,14 +1,14 @@
-from scripts.common import read_json
+from scripts.common import INITIAL, experiment_dir, read_json, run_folder
 from scripts.run_experiment import run, step
 from tests.test_context_window import ExperimentFixture
 
 
 class InformationIsolation(ExperimentFixture):
     def test_actual_mock_completion_payload_has_only_the_permitted_window(self):
-        out = self.root / "initial_run/outputs/mock/isolation"
+        out = run_folder(self.root, INITIAL, True, "isolation")
         completed = []
         marker = "PRIVATE FULL TRAJECTORY CANARY"
-        system = (self.root / "initial_run/scaffolding/system_prompt.md").read_text()
+        system = (experiment_dir(self.root, INITIAL) / "scaffolding/system_prompt.md").read_text()
 
         def inspect(runtime, config, dry, question, phase, **fields):
             if phase == "answer":

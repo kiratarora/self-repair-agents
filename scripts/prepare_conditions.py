@@ -6,14 +6,14 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, copy_scaffold, inventory, run_cli
+from scripts.common import CONDITIONS, INITIAL, ROOT, copy_scaffold, experiment_dir, inventory, run_cli
 
 
 def prepare(root):
-    original = root / INITIAL / "scaffolding"
+    original = experiment_dir(root, INITIAL) / "scaffolding"
     baseline = inventory(original)
     for condition in CONDITIONS:
-        target = root / condition / "scaffolding"
+        target = experiment_dir(root, condition) / "scaffolding"
         if target.exists():
             if inventory(target) != baseline:
                 raise ValueError(f"{condition} differs from the original. Existing files preserved.")

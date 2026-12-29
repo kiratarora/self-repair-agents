@@ -10,7 +10,7 @@ import tempfile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, inventory, read_json,
+from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
                             run_arguments, run_cli, sha, write_json)
 from scripts.prepare_repair_workspace import initial_evidence, workspace_path
 
@@ -20,7 +20,7 @@ def frozen_path(root, dry_run):
 
 
 def frozen_scaffold(root, condition, dry_run):
-    return root / condition / "outputs" / ("mock" if dry_run else "live") / "frozen/scaffolding"
+    return experiment_dir(root, condition) / "outputs" / ("mock" if dry_run else "live") / "frozen/scaffolding"
 
 
 def describe_changes(original, baseline, repaired, files):
@@ -45,8 +45,8 @@ def describe_changes(original, baseline, repaired, files):
 def freeze(root, dry_run, run_id, workspace_parent):
     trajectory, metadata = initial_evidence(root, dry_run, run_id)
     baseline = metadata["scaffold_files"]
-    original = root / INITIAL / "scaffolding"
-    control = root / "control/scaffolding"
+    original = experiment_dir(root, INITIAL) / "scaffolding"
+    control = experiment_dir(root, "control") / "scaffolding"
     if inventory(control) != baseline:
         raise ValueError("Control scaffold differs from the original")
     target = frozen_path(root, dry_run)
@@ -63,7 +63,7 @@ def freeze(root, dry_run, run_id, workspace_parent):
             else:
                 mode = "mock" if dry_run else "live"
                 workspace = workspace_path(root, condition, dry_run, workspace_parent)
-                record = root / condition / "outputs" / mode / "exports" / run_id / "evidence.json"
+                record = experiment_dir(root, condition) / "outputs" / mode / "exports" / run_id / "evidence.json"
                 receipt = read_json(record)
                 expected = {"trajectory.md"} if condition == "trajectory_only" else None
                 if (receipt.get("trajectory.md") != manifest["trajectory_sha256"]

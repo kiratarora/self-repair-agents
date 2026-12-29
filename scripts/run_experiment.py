@@ -12,7 +12,7 @@ import time
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, inventory,
+from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, experiment_dir, inventory,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
@@ -69,7 +69,7 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
     if condition == INITIAL:
         if split != "initial":
             raise ValueError("initial_run uses the initial dataset")
-        scaffold = root / INITIAL / "scaffolding"
+        scaffold = experiment_dir(root, INITIAL) / "scaffolding"
         dataset = root / "dataset/initial_questions.json"
     else:
         from scripts.freeze_scaffolding import test_inputs

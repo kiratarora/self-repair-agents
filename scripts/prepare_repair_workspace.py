@@ -8,7 +8,7 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (INITIAL, REPAIRS, ROOT, copy_scaffold, inventory, read_json,
+from scripts.common import (INITIAL, REPAIRS, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
@@ -17,7 +17,7 @@ def initial_evidence(root, dry_run, run_id):
     metadata = read_json(folder / "run_metadata.json")
     if metadata["status"] != "complete" or metadata["dry_run"] != dry_run:
         raise ValueError("Complete the corresponding initial run first")
-    baseline = inventory(root / INITIAL / "scaffolding")
+    baseline = inventory(experiment_dir(root, INITIAL) / "scaffolding")
     if metadata["scaffold_files"] != baseline:
         raise ValueError("Initial scaffold differs from the completed run")
     trajectory = folder / "trajectory.md"
@@ -64,7 +64,7 @@ def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=N
     elif evaluation_file is not None:
         raise ValueError("The trajectory-only workspace accepts no evaluation file")
     trajectory, metadata = initial_evidence(root, dry_run, run_id)
-    source = root / condition / "scaffolding"
+    source = experiment_dir(root, condition) / "scaffolding"
     if inventory(source) != metadata["scaffold_files"]:
         raise ValueError("Repair workspace must start from the original scaffold")
     target = workspace_path(root, condition, dry_run, workspace_parent)
@@ -78,7 +78,7 @@ def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=N
             name = "evaluation_results" + evaluation_file.suffix
             (target / name).write_bytes(evidence)
             receipt[name] = sha(evidence)
-        record = root / condition / "outputs" / ("mock" if dry_run else "live") / "exports" / run_id
+        record = experiment_dir(root, condition) / "outputs" / ("mock" if dry_run else "live") / "exports" / run_id
         record.mkdir(parents=True, exist_ok=True)
         write_json(record / "evidence.json", receipt)
     except Exception:

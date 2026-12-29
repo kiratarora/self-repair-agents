@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from scripts.common import ROOT
+from scripts.common import INITIAL, ROOT, experiment_dir
 from scripts.run_experiment import run, step
 
 
@@ -18,7 +18,8 @@ class ExperimentFixture(unittest.TestCase):
         shutil.copyfile(ROOT / "config.json", self.root / "config.json")
         shutil.copytree(ROOT / "dataset", self.root / "dataset",
                         ignore=shutil.ignore_patterns("test_questions.json"))
-        shutil.copytree(ROOT / "initial_run/scaffolding", self.root / "initial_run/scaffolding")
+        shutil.copytree(experiment_dir(ROOT, INITIAL) / "scaffolding",
+                        experiment_dir(self.root, INITIAL) / "scaffolding")
         self.dataset = json.loads((self.root / "dataset/initial_questions.json").read_bytes())
         self.rows = self.dataset["questions"]
 

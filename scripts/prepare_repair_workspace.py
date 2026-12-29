@@ -1,0 +1,99 @@
+"""Export one condition's scaffold and its permitted evidence."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import sys
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.common import (INITIAL, REPAIRS, ROOT, copy_scaffold, inventory, read_json,
+                            run_arguments, run_cli, run_folder, sha, write_json)
+
+
+def initial_evidence(root, dry_run, run_id):
+    folder = run_folder(root, INITIAL, dry_run, run_id)
+    metadata = read_json(folder / "run_metadata.json")
+    if metadata["status"] != "complete" or metadata["dry_run"] != dry_run:
+        raise ValueError("Complete the corresponding initial run first")
+    baseline = inventory(root / INITIAL / "scaffolding")
+    if metadata["scaffold_files"] != baseline:
+        raise ValueError("Initial scaffold differs from the completed run")
+    return folder / "trajectory.md", metadata
+
+
+def workspace_path(root, condition, dry_run, workspace_parent):
+    suffix = "_mock" if dry_run else ""
+    path = workspace_parent.resolve() / f"repair_workspace_{condition}{suffix}"
+    if path.is_relative_to(root.resolve()) or path.is_symlink():
+        raise ValueError("A repair workspace must be outside the repository")
+    held_out = Path(os.environ.get("PILOT_TEST_PATH") or root.parent /
+                    "memory_pilot_test_questions.json").expanduser().resolve()
+    if held_out.is_relative_to(path):
+        raise ValueError("Move the held-out dataset outside the repair workspace")
+    return path
+
+
+def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=None):
+    if condition not in REPAIRS:
+        raise ValueError("Only repair conditions can export workspaces")
+    if condition == REPAIRS[1]:
+        if evaluation_file is None or not evaluation_file.is_file():
+            raise ValueError("Scored workspace pending an externally supplied evaluation file")
+        evidence = evaluation_file.read_bytes()
+        if not evidence.strip():
+            raise ValueError("Evaluation file is empty")
+        initial = read_json(root / "dataset/initial_questions.json")["questions"]
+        if any(row["evaluator_note"].encode() in evidence for row in initial):
+            raise ValueError("Evaluation file contains private evaluator notes")
+        # The evaluation format is undefined. Reject raw copies of the known
+        # question schema while leaving review of other formats to the operator.
+        try:
+            possible_dataset = read_json(evaluation_file)
+        except (ValueError, UnicodeError):
+            possible_dataset = None
+        if isinstance(possible_dataset, dict) and "questions" in possible_dataset:
+            rows = possible_dataset["questions"]
+            if isinstance(rows, list) and any(isinstance(row, dict) and
+                                              "evaluator_note" in row for row in rows):
+                raise ValueError("Supply evaluation results without private dataset records")
+    elif evaluation_file is not None:
+        raise ValueError("The trajectory-only workspace accepts no evaluation file")
+    trajectory, metadata = initial_evidence(root, dry_run, run_id)
+    source = root / condition / "scaffolding"
+    if inventory(source) != metadata["scaffold_files"]:
+        raise ValueError("Repair workspace must start from the original scaffold")
+    target = workspace_path(root, condition, dry_run, workspace_parent)
+    target.mkdir(parents=False, exist_ok=False)
+    try:
+        copy_scaffold(source, target / "scaffolding")
+        (target / "scaffolding/memory.md").write_bytes(b"")
+        shutil.copyfile(trajectory, target / "trajectory.md")
+        receipt = {"trajectory.md": sha(trajectory.read_bytes())}
+        if evaluation_file is not None:
+            name = "evaluation_results" + evaluation_file.suffix
+            (target / name).write_bytes(evidence)
+            receipt[name] = sha(evidence)
+        record = root / condition / "outputs" / ("mock" if dry_run else "live") / "exports" / run_id
+        record.mkdir(parents=True, exist_ok=True)
+        write_json(record / "evidence.json", receipt)
+    except Exception:
+        shutil.rmtree(target)
+        raise
+    return target
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--condition", choices=REPAIRS, required=True)
+    parser.add_argument("--workspace-parent", type=Path, default=ROOT.parent)
+    parser.add_argument("--evaluation-file", type=Path)
+    run_arguments(parser)
+    args = parser.parse_args()
+    print(export(ROOT, args.condition, args.dry_run, args.run_id, args.workspace_parent,
+                 args.evaluation_file))
+
+
+if __name__ == "__main__":
+    run_cli(main)

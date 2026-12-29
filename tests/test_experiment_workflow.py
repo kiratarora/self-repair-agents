@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from scripts.common import CONDITIONS, ROOT, experiment_dir, inventory, read_json, run_folder, write_json
 from scripts.evaluate_run import evaluate
-from scripts.freeze_scaffolding import freeze, freeze_control, frozen_scaffold
+from scripts.freeze_scaffolding import freeze, freeze_control, freeze_trajectory_only, frozen_scaffold
 from scripts.prepare_conditions import prepare
 from scripts.prepare_repair_workspace import export
 from scripts.reset_run import reset
@@ -134,8 +134,9 @@ def after_answer(question, answer, state_dir):
         with patch.dict("os.environ", {"OPENAI_API_KEY": "fixture-key",
                                        "PILOT_TEST_PATH": str(separate_split)}), patch(
                                            "scripts.run_experiment.ensure_openai_sdk"):
-            for repair in CONDITIONS[1:]:
-                with self.assertRaisesRegex(ValueError, "Freeze both repairs"):
+            for repair, error in (("trajectory_only", "Freeze Trajectory only"),
+                                  ("trajectory_and_scores", "Freeze both repairs")):
+                with self.assertRaisesRegex(ValueError, error):
                     run(self.root, repair, "test", False, "locked", respond)
             out = run(self.root, "control", "test", False, "fresh-control", respond)
             recorded = read_json(out / "run_metadata.json")
@@ -148,3 +149,31 @@ def after_answer(question, answer, state_dir):
                 {**q, "prompt": "Different " + q["prompt"]} for q in fresh]})
             with self.assertRaisesRegex(ValueError, "differs from the first comparison run"):
                 run(self.root, "control", "test", False, "changed-split", respond)
+
+
+    def test_trajectory_only_can_run_before_scores_repair_and_is_reused(self):
+        prepare(self.root)
+        baseline_id = "reference"
+        run(self.root, "baseline", "baseline", True, baseline_id)
+        source = experiment_dir(self.root, "trajectory_only") / "scaffolding"
+        with (source / "system_prompt.md").open("a") as prompt:
+            prompt.write("\nSynthetic repair instructions.\n")
+        receipt_path = freeze_trajectory_only(self.root, True, baseline_id)
+        receipt = read_json(receipt_path)
+        self.assertEqual(set(receipt["evidence"]), {"trajectory.md"})
+        self.assertFalse((receipt_path.parent / "manifest.json").exists())
+        self.assertEqual(receipt["files"], inventory(source))
+        out = run(self.root, "trajectory_only", "test", True, "early")
+        self.assertEqual(read_json(out / "run_metadata.json")["scaffold_files"], receipt["files"])
+        with self.assertRaisesRegex(ValueError, "Freeze both repairs"):
+            run(self.root, "trajectory_and_scores", "test", True, "still-locked")
+        with self.assertRaisesRegex(ValueError, "already frozen"):
+            freeze_trajectory_only(self.root, True, baseline_id)
+
+        (source / "system_prompt.md").write_text("Edit made after freezing.")
+        shutil.copytree(ROOT / "evaluator", self.root / "evaluator")
+        evaluate(self.root, "baseline", True, baseline_id)
+        frozen = freeze(self.root, True, baseline_id)
+        manifest = read_json(frozen / "manifest.json")["conditions"]["trajectory_only"]
+        self.assertEqual(manifest["files"], receipt["files"])
+        self.assertEqual(manifest["evidence"], receipt["evidence"])

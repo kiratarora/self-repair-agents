@@ -109,7 +109,17 @@ export PILOT_TEST_PATH="../memory_pilot_test_questions.json"
 python scripts/run_experiment.py --condition control --dataset test --run-id rep1
 ```
 
-The first held-out run pins the dataset checksum for all later comparisons. Early Control outputs can contain held-out questions and facts. Keep those outputs private from both repairers and restrict each session to its designated scaffold. The two repair conditions stay locked until both repairs are frozen.
+The first held-out run pins the dataset checksum for all later comparisons. Early Control outputs can contain held-out questions and facts. Keep those outputs private from both repairers and restrict each session to its designated scaffold. Trajectory + scores stays locked until the full comparison is frozen.
+
+## Freeze Trajectory only independently
+
+When the trajectory-only repair is complete, freeze it against the same Baseline run used for Control. This checks only the Baseline transcript evidence and does not require evaluator feedback.
+
+```sh
+python scripts/freeze_scaffolding.py --trajectory-only --run-id pilot
+```
+
+The console then unlocks Trajectory only. Keep its held-out transcript and scores private from the other repairer. The final freeze reuses this snapshot and verifies its checksums.
 
 ## Freeze after both repairs
 

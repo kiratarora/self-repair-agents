@@ -10,7 +10,7 @@ import tempfile
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, BASELINE, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
+from scripts.common import (CONDITIONS, BASELINE, REPAIRS, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
                             run_arguments, run_cli, sha, write_json)
 from scripts.prepare_repair_workspace import baseline_evidence, repair_evidence
 
@@ -70,36 +70,85 @@ def freeze_control(root, dry_run, run_id):
     return expected
 
 
-def freeze(root, dry_run, run_id):
-    trajectory, metadata = baseline_evidence(root, dry_run, run_id)
-    baseline = metadata["scaffold_files"]
+def evidence_hashes(root, condition, dry_run, trajectory, metadata):
+    return {name: sha(contents) for name, contents in
+            repair_evidence(root, condition, dry_run, trajectory, metadata).items()}
+
+
+def snapshot_repair(root, condition, dry_run, metadata, evidence):
+    source = experiment_dir(root, condition) / "scaffolding"
     original = experiment_dir(root, BASELINE) / "scaffolding"
+    dest = frozen_scaffold(root, condition, dry_run)
+    dest.parent.mkdir(parents=True, exist_ok=False)
+    try:
+        copy_scaffold(source, dest)
+        (dest / "memory.md").write_bytes(b"")
+        compile((dest / "agent.py").read_bytes(), "agent.py", "exec")
+        files = inventory(dest)
+        changes, diff = describe_changes(original, metadata["scaffold_files"], dest, files)
+        (dest.parent / "changes.diff").write_text(diff, encoding="utf-8")
+        return {"files": files, "changes": changes, "evidence": evidence}
+    except Exception:
+        shutil.rmtree(dest.parent)
+        raise
+
+
+def checked_snapshot(root, condition, dry_run, files):
+    snapshot = frozen_scaffold(root, condition, dry_run)
+    if inventory(snapshot) != files:
+        raise ValueError(f"Frozen scaffold changed for {condition}")
+    return snapshot
+
+
+def freeze_trajectory_only(root, dry_run, run_id):
+    trajectory, metadata = baseline_evidence(root, dry_run, run_id)
     target = frozen_path(root, dry_run)
     target.mkdir(parents=True, exist_ok=True)
     if (target / "manifest.json").exists():
         raise ValueError("The comparison conditions are already frozen")
-    evidence = {
-        condition: {name: sha(contents) for name, contents in
-                    repair_evidence(root, condition, dry_run, trajectory, metadata).items()}
-        for condition in CONDITIONS[1:]
-    }
+    receipt_path = target / "trajectory_only.json"
+    if receipt_path.exists():
+        raise ValueError("Trajectory only is already frozen")
+    control_path = target / "control.json"
+    if control_path.is_file() and read_json(control_path)["baseline_run_id"] != run_id:
+        raise ValueError("Use the same baseline run that was recorded for Control")
+
+    condition = REPAIRS[0]
+    evidence = evidence_hashes(root, condition, dry_run, trajectory, metadata)
+    record = snapshot_repair(root, condition, dry_run, metadata, evidence)
+    try:
+        write_json(receipt_path, {**record, "baseline_run_id": run_id, "config": metadata["config"]})
+    except Exception:
+        shutil.rmtree(frozen_scaffold(root, condition, dry_run).parent)
+        raise
+    return receipt_path
+
+
+def freeze(root, dry_run, run_id):
+    trajectory, metadata = baseline_evidence(root, dry_run, run_id)
+    target = frozen_path(root, dry_run)
+    target.mkdir(parents=True, exist_ok=True)
+    if (target / "manifest.json").exists():
+        raise ValueError("The comparison conditions are already frozen")
+    evidence = {condition: evidence_hashes(root, condition, dry_run, trajectory, metadata)
+                for condition in REPAIRS}
     imported = []
     try:
         manifest = {"baseline_run_id": run_id, "trajectory_sha256": sha(trajectory.read_bytes()),
                     "config": metadata["config"], "conditions": {}}
-        for condition in CONDITIONS[1:]:
-            source = experiment_dir(root, condition) / "scaffolding"
-            dest = frozen_scaffold(root, condition, dry_run)
-            dest.parent.mkdir(parents=True, exist_ok=False)
-            imported.append(dest.parent)
-            copy_scaffold(source, dest)
-            (dest / "memory.md").write_bytes(b"")
-            compile((dest / "agent.py").read_bytes(), "agent.py", "exec")
-            files = inventory(dest)
-            changes, diff = describe_changes(original, baseline, dest, files)
-            (dest.parent / "changes.diff").write_text(diff, encoding="utf-8")
-            manifest["conditions"][condition] = {"files": files, "changes": changes,
-                                                  "evidence": evidence[condition]}
+        for condition in REPAIRS:
+            receipt_path = target / f"{condition}.json"
+            if receipt_path.is_file():
+                receipt = read_json(receipt_path)
+                if (receipt["baseline_run_id"] != run_id or receipt["config"] != metadata["config"]
+                        or receipt["evidence"] != evidence[condition]):
+                    raise ValueError(f"Existing {condition} snapshot was frozen against different evidence")
+                checked_snapshot(root, condition, dry_run, receipt["files"])
+                record = {key: receipt[key] for key in ("files", "changes", "evidence")}
+            else:
+                record = snapshot_repair(root, condition, dry_run, metadata, evidence[condition])
+                imported.append(frozen_scaffold(root, condition, dry_run).parent)
+            manifest["conditions"][condition] = record
         control = freeze_control(root, dry_run, run_id)
         manifest["conditions"]["control"] = {"files": control["files"], "changes": {}, "evidence": {}}
         write_json(target / "manifest.json", manifest)
@@ -114,24 +163,22 @@ def test_inputs(root, condition, config, dry_run):
     frozen = frozen_path(root, dry_run)
     manifest_path = frozen / "manifest.json"
     if not manifest_path.is_file():
-        if condition != "control":
+        if condition == REPAIRS[1]:
             raise ValueError("Freeze both repairs before running this condition")
-        receipt_path = frozen / "control.json"
+        receipt_path = frozen / f"{condition}.json"
         if not receipt_path.is_file():
-            raise ValueError("Freeze Control against a completed baseline run first")
+            label = "Control" if condition == "control" else "Trajectory only"
+            raise ValueError(f"Freeze {label} against a completed baseline run first")
         receipt = read_json(receipt_path)
         if receipt["config"] != config:
-            raise ValueError("Use the model configuration recorded for Baseline")
-        scaffold = frozen_scaffold(root, "control", dry_run)
-        if inventory(scaffold) != receipt["files"]:
-            raise ValueError("Frozen scaffold changed for control")
+            raise ValueError("Use the model configuration recorded at freeze")
+        scaffold = checked_snapshot(root, condition, dry_run, receipt["files"])
         return scaffold, comparison_dataset(root, dry_run)
     manifest = read_json(manifest_path)
     if config != manifest["config"]:
         raise ValueError("Use the model configuration recorded at freeze")
     for name in CONDITIONS:
-        if inventory(frozen_scaffold(root, name, dry_run)) != manifest["conditions"][name]["files"]:
-            raise ValueError(f"Frozen scaffold changed for {name}")
+        checked_snapshot(root, name, dry_run, manifest["conditions"][name]["files"])
     return frozen_scaffold(root, condition, dry_run), comparison_dataset(root, dry_run)
 
 
@@ -176,13 +223,18 @@ def verify_test_dataset(root, rows, fingerprint):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--control-only", action="store_true",
-                        help="Unlock Control using the completed baseline run")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--control-only", action="store_true",
+                      help="Unlock Control using the completed baseline run")
+    mode.add_argument("--trajectory-only", action="store_true",
+                      help="Freeze and unlock only the trajectory-only repair")
     run_arguments(parser)
     args = parser.parse_args()
     if args.control_only:
         freeze_control(ROOT, args.dry_run, args.run_id)
         print(frozen_path(ROOT, args.dry_run) / "control.json")
+    elif args.trajectory_only:
+        print(freeze_trajectory_only(ROOT, args.dry_run, args.run_id))
     else:
         print(freeze(ROOT, args.dry_run, args.run_id))
 

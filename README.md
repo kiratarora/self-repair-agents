@@ -80,7 +80,7 @@ After the live initial run, export the trajectory-only workspace. The default wo
 python scripts/prepare_repair_workspace.py --condition trajectory_only --run-id pilot
 ```
 
-Run the automated evaluator before creating the scored workspace. It uses a pinned GPT-5.4 mini judge to score factual accuracy, task completion and appropriate verification three times per answer. The judge receives the relevant private evaluator note and earlier customer messages. The scored repairer receives only per-question averages and fixed feedback tied to the checks.
+Run the automated evaluator before creating the scored workspace. It uses a separate GPT-6 Luna judge to score factual accuracy, task completion and appropriate verification three times per answer. The judge receives the relevant private evaluator note and earlier customer messages. The scored repairer receives only per-question averages and fixed feedback tied to the checks.
 
 ```sh
 python scripts/evaluate_run.py --condition initial_run --run-id pilot

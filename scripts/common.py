@@ -1,6 +1,7 @@
 """Shared paths, validation, and snapshots for the experiment utilities."""
 import argparse
 import hashlib
+from inspect import signature
 import json
 from pathlib import Path
 import shutil
@@ -58,6 +59,21 @@ def run_folder(root, condition, dry_run, run_id):
     if run_id in {"archive", "exports", "frozen"}:
         raise ValueError("Run ID is reserved")
     return experiment_dir(root, condition) / "outputs" / ("mock" if dry_run else "live") / run_id
+
+
+def ensure_openai_sdk():
+    """Check the API surface without creating a client or making a request."""
+    try:
+        import openai
+        from openai.resources.chat.completions import Completions
+    except ImportError:
+        installed = "The OpenAI SDK is missing from this Python environment."
+    else:
+        parameters = signature(Completions.create).parameters
+        if {"store", "response_format"}.issubset(parameters):
+            return
+        installed = f"OpenAI SDK {openai.__version__} lacks required request options."
+    raise ValueError(installed + " Install requirements.txt and start the console with that Python.")
 
 
 def run_arguments(parser):

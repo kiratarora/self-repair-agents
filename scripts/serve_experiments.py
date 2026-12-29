@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, experiment_dir, read_json, run_folder, sha
+from scripts.common import CONDITIONS, INITIAL, ROOT, ensure_openai_sdk, experiment_dir, read_json, run_folder, sha
 from scripts.freeze_scaffolding import comparison_dataset, test_inputs
 
 ALL_CONDITIONS = (INITIAL, *CONDITIONS)
@@ -23,6 +23,22 @@ ASSETS = {"/": ("index.html", "text/html"), "/results": ("index.html", "text/htm
 
 def optional_json(path):
     return read_json(path) if path.is_file() else {}
+
+
+def failure_message(error):
+    if not error:
+        return None
+    status = error.get("http_status")
+    error_type = error.get("type")
+    cause = {
+        401: "OpenAI rejected the API key.",
+        403: "The API key does not have access to this request.",
+        429: "OpenAI reported a rate or quota limit. Check the project's usage and credits.",
+    }.get(status)
+    if not cause:
+        cause = f"OpenAI request failed with HTTP {status}." if status else f"Run stopped with {error_type}."
+    question = error.get("id")
+    return f"{question}: {cause}" if question else cause
 
 
 class Console:
@@ -56,6 +72,9 @@ class Console:
                "judgments": len(judge.get("judgments", [])),
                "scores": summary.get("mean_scores"), "calls": metadata.get("api_calls", 0),
                "tokens_in": metadata.get("input_tokens", 0), "tokens_out": metadata.get("output_tokens", 0)}
+        errors = metadata.get("errors", [])
+        row["run_error"] = failure_message(errors[-1]) if errors else None
+        row["evaluation_error"] = failure_message(judge.get("error"))
         if detail:
             questions = []
             try:
@@ -121,6 +140,7 @@ class Console:
                 raise ValueError("Evaluation requires a completed, unevaluated Q&A run with structured answers.")
             if (folder / "evaluation").exists():
                 raise ValueError("This run already has an evaluation directory.")
+        ensure_openai_sdk()
         with self.lock:
             if any(job["status"] == "running" for job in self.jobs.values()):
                 raise ValueError("Another job is running. Wait for it to finish.")

@@ -70,3 +70,13 @@ class ExperimentConsole(ExperimentFixture):
         self.assertNotIn("unit-test-key", args)
         self.assertEqual(launch.call_args.kwargs["env"]["OPENAI_API_KEY"], "unit-test-key")
         self.assertEqual(job["status"], "complete")
+
+
+    def test_incompatible_sdk_blocks_new_jobs(self):
+        with patch("scripts.serve_experiments.ensure_openai_sdk",
+                   side_effect=ValueError("Incompatible OpenAI SDK")):
+            with self.assertRaisesRegex(ValueError, "Incompatible OpenAI SDK"):
+                self.console.start({"condition": "initial_run", "action": "run",
+                                    "api_key": "unit-test-key", "confirm_live": True})
+        self.assertFalse(self.console.jobs)
+        self.assertEqual(self.console.overview()["runs"], [])

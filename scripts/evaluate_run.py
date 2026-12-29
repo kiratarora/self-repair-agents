@@ -10,7 +10,7 @@ import sys
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import CONDITIONS, INITIAL, ROOT, read_json, run_arguments, run_cli, run_folder, sha, write_json
+from scripts.common import CONDITIONS, INITIAL, ROOT, ensure_openai_sdk, read_json, run_arguments, run_cli, run_folder, sha, write_json
 from scripts.freeze_scaffolding import comparison_dataset
 from scripts.run_experiment import load_questions, now
 
@@ -32,6 +32,7 @@ def judge_session(model, dry_run):
         return
     if not os.environ.get("OPENAI_API_KEY"):
         raise ValueError("Export OPENAI_API_KEY before running a live evaluation")
+    ensure_openai_sdk()
     from openai import OpenAI
 
     with OpenAI(max_retries=0, timeout=90) as client:
@@ -109,8 +110,10 @@ def evaluate(root, condition, dry_run, run_id, session=judge_session):
                                 or any(type(value) is not int or value not in (0, 1) for value in scores.values())):
                             raise ValueError("Invalid judge scores")
                     except Exception as error:
+                        status = getattr(error, "status_code", None)
                         report["error"] = {"id": question["id"], "pass": pass_number,
-                                           "type": type(error).__name__}
+                                           "type": type(error).__name__,
+                                           "http_status": status if type(status) is int else None}
                         raise RuntimeError(f"Judge failed on {question['id']} pass {pass_number}. See {private}") from None
                     report["judgments"].append({"id": question["id"], "pass": pass_number,
                                                 "scores": scores, "usage": usage})

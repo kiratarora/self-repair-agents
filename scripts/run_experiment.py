@@ -12,7 +12,7 @@ import time
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, experiment_dir, inventory,
+from scripts.common import (CONDITIONS, INITIAL, ROOT, copy_scaffold, ensure_openai_sdk, experiment_dir, inventory,
                             run_arguments, run_cli, run_folder, sha, write_json)
 
 
@@ -80,8 +80,10 @@ def run(root, condition, split, dry_run, run_id, invoke=step):
     if condition != INITIAL and not dry_run:
         from scripts.freeze_scaffolding import verify_test_dataset
         verify_test_dataset(root, rows, dataset_sha)
-    if not dry_run and not os.environ.get("OPENAI_API_KEY"):
-        raise ValueError("Export OPENAI_API_KEY before starting a live run")
+    if not dry_run:
+        if not os.environ.get("OPENAI_API_KEY"):
+            raise ValueError("Export OPENAI_API_KEY before starting a live run")
+        ensure_openai_sdk()
 
     out = run_folder(root, condition, dry_run, run_id)
     with tempfile.TemporaryDirectory(prefix="memory-pilot-") as temp:

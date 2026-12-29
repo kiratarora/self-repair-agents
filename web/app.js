@@ -131,7 +131,8 @@ function renderCards() {
     const blocked = state.blocked.live[condition];
     const tag = pending ? ["Running", "good"] : blocked ? ["Locked", "warn"] :
       run?.evaluation === "complete" ? ["Scored", "good"] :
-      run?.status === "complete" ? ["Q&A complete", "good"] : ["Ready", ""];
+      run?.status === "complete" ? ["Q&A complete", "good"] :
+      run?.status === "incomplete" ? ["Failed", "error"] : ["Ready", ""];
     const indicator = $(".card-status", card);
     indicator.textContent = tag[0];
     indicator.dataset.tone = tag[1];
@@ -139,7 +140,7 @@ function renderCards() {
     $(".card-progress", card).textContent = run
       ? `${run.answers}/15 answered · ${run.judgments}/${15 * state.judge_passes} judgments`
       : creating ? "Waiting for the new run to start." : "New runs appear here automatically.";
-    let note = blocked || "";
+    let note = run?.run_error || run?.evaluation_error || blocked || "";
     if (!note && run?.status === "complete" && !run.answers) {
       note = "This older run predates structured answers. Start a new run to view Q&A or score it.";
     }
@@ -171,8 +172,11 @@ async function refresh() {
         job.dry === trackedJob.dry && job.id === trackedJob.id);
       if (found && found.status !== "running") {
         const action = found.action === "run" ? "Q&A run" : "Evaluation";
+        const run = state.runs.find(row => row.condition === found.condition && row.id === found.id);
+        const detail = (found.action === "run" ? run?.run_error : run?.evaluation_error) ||
+          "Check the server setup and try again.";
         message(found.status === "complete" ? `${action} completed for ${names[found.condition]}.`
-          : `${action} stopped for ${names[found.condition]}. Check the run records for error details.`,
+          : `${action} stopped for ${names[found.condition]}. ${detail}`,
         found.status !== "complete");
         trackedJob = null;
       }

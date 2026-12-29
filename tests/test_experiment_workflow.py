@@ -1,7 +1,9 @@
 from pathlib import Path
+import shutil
 from unittest.mock import patch
 
-from scripts.common import CONDITIONS, inventory, read_json, run_folder, write_json
+from scripts.common import CONDITIONS, ROOT, experiment_dir, inventory, read_json, run_folder, write_json
+from scripts.evaluate_run import evaluate
 from scripts.freeze_scaffolding import freeze, freeze_control, frozen_scaffold
 from scripts.prepare_conditions import prepare
 from scripts.prepare_repair_workspace import export
@@ -32,8 +34,16 @@ class ExperimentWorkflow(ExperimentFixture):
         self.assertEqual((scored / "trajectory.md").read_bytes(), (baseline_run / "trajectory.md").read_bytes())
         self.assertEqual((scored / "evaluation_results.txt").read_bytes(), evidence.read_bytes())
 
-        edits = only / "scaffolding"
-        self.assertEqual(inventory(edits), inventory(scored / "scaffolding"))
+        with self.assertRaisesRegex(ValueError, "pending automated evaluation"):
+            freeze(self.root, True, run_id)
+        shutil.copytree(ROOT / "evaluator", self.root / "evaluator")
+        evaluation = evaluate(self.root, "baseline", True, run_id)
+        # Repository-local freezing succeeds without either exported workspace.
+        shutil.rmtree(only)
+        shutil.rmtree(scored)
+        edits = experiment_dir(self.root, "trajectory_only") / "scaffolding"
+        scored_source = experiment_dir(self.root, "trajectory_and_scores") / "scaffolding"
+        self.assertEqual(inventory(edits), inventory(scored_source))
         (edits / "helper.py").write_text("PREFIX = 'test prefix'\n")
         with (edits / "agent.py").open("a") as file:
             file.write("""
@@ -49,13 +59,16 @@ def after_answer(question, answer, state_dir):
     value = int(counter.read_text()) if counter.exists() else 0
     counter.write_text(str(value + 1))
 """)
-        scored_agent = scored / "scaffolding/agent.py"
+        scored_agent = scored_source / "agent.py"
         self.assertNotEqual((edits / "agent.py").read_bytes(), scored_agent.read_bytes())
         (edits / "memory.md").write_text("OLD WORKSPACE CONTENT")
         control = freeze_control(self.root, True, run_id)
-        frozen = freeze(self.root, True, run_id, self.parent)
+        frozen = freeze(self.root, True, run_id)
         manifest = read_json(frozen / "manifest.json")
         self.assertEqual(manifest["conditions"]["control"]["files"], control["files"])
+        self.assertEqual(set(manifest["conditions"]["trajectory_only"]["evidence"]), {"trajectory.md"})
+        self.assertIn("evaluation_results.json", manifest["conditions"]["trajectory_and_scores"]["evidence"])
+        self.assertTrue((evaluation / "repair_feedback.json").is_file())
         changes = manifest["conditions"]["trajectory_only"]["changes"]
         self.assertEqual(changes["helper.py"]["status"], "created")
         self.assertEqual(changes["agent.py"]["status"], "modified")
@@ -99,8 +112,6 @@ def after_answer(question, answer, state_dir):
 
 
     def test_control_uses_recorded_baseline_on_a_distinct_split_before_repairs(self):
-        import shutil
-
         prepare(self.root)
         baseline = run(self.root, "baseline", "baseline", True, "reference")
         live_baseline = run_folder(self.root, "baseline", False, "reference")

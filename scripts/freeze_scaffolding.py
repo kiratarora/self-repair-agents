@@ -12,7 +12,7 @@ if __package__ in (None, ""):
 
 from scripts.common import (CONDITIONS, BASELINE, ROOT, copy_scaffold, experiment_dir, inventory, read_json,
                             run_arguments, run_cli, sha, write_json)
-from scripts.prepare_repair_workspace import baseline_evidence, workspace_path
+from scripts.prepare_repair_workspace import baseline_evidence, repair_evidence
 
 
 def frozen_path(root, dry_run):
@@ -70,7 +70,7 @@ def freeze_control(root, dry_run, run_id):
     return expected
 
 
-def freeze(root, dry_run, run_id, workspace_parent):
+def freeze(root, dry_run, run_id):
     trajectory, metadata = baseline_evidence(root, dry_run, run_id)
     baseline = metadata["scaffold_files"]
     original = experiment_dir(root, BASELINE) / "scaffolding"
@@ -78,24 +78,17 @@ def freeze(root, dry_run, run_id, workspace_parent):
     target.mkdir(parents=True, exist_ok=True)
     if (target / "manifest.json").exists():
         raise ValueError("The comparison conditions are already frozen")
+    evidence = {
+        condition: {name: sha(contents) for name, contents in
+                    repair_evidence(root, condition, dry_run, trajectory, metadata).items()}
+        for condition in CONDITIONS[1:]
+    }
     imported = []
     try:
         manifest = {"baseline_run_id": run_id, "trajectory_sha256": sha(trajectory.read_bytes()),
                     "config": metadata["config"], "conditions": {}}
         for condition in CONDITIONS[1:]:
-            mode = "mock" if dry_run else "live"
-            workspace = workspace_path(root, condition, dry_run, workspace_parent)
-            record = experiment_dir(root, condition) / "outputs" / mode / "exports" / run_id / "evidence.json"
-            receipt = read_json(record)
-            expected = {"trajectory.md"} if condition == "trajectory_only" else None
-            if (receipt.get("trajectory.md") != manifest["trajectory_sha256"]
-                    or (expected is not None and set(receipt) != expected)
-                    or (expected is None and (len(receipt) != 2 or not any(
-                        name.startswith("evaluation_results") for name in receipt)))
-                    or any(Path(name).name != name or sha((workspace / name).read_bytes()) != checksum
-                           for name, checksum in receipt.items())):
-                raise ValueError(f"Repair evidence for {condition} differs from its export")
-            source = workspace / "scaffolding"
+            source = experiment_dir(root, condition) / "scaffolding"
             dest = frozen_scaffold(root, condition, dry_run)
             dest.parent.mkdir(parents=True, exist_ok=False)
             imported.append(dest.parent)
@@ -106,7 +99,7 @@ def freeze(root, dry_run, run_id, workspace_parent):
             changes, diff = describe_changes(original, baseline, dest, files)
             (dest.parent / "changes.diff").write_text(diff, encoding="utf-8")
             manifest["conditions"][condition] = {"files": files, "changes": changes,
-                                                  "evidence": receipt}
+                                                  "evidence": evidence[condition]}
         control = freeze_control(root, dry_run, run_id)
         manifest["conditions"]["control"] = {"files": control["files"], "changes": {}, "evidence": {}}
         write_json(target / "manifest.json", manifest)
@@ -183,7 +176,6 @@ def verify_test_dataset(root, rows, fingerprint):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace-parent", type=Path, default=ROOT.parent)
     parser.add_argument("--control-only", action="store_true",
                         help="Unlock Control using the completed baseline run")
     run_arguments(parser)
@@ -192,7 +184,7 @@ def main():
         freeze_control(ROOT, args.dry_run, args.run_id)
         print(frozen_path(ROOT, args.dry_run) / "control.json")
     else:
-        print(freeze(ROOT, args.dry_run, args.run_id, args.workspace_parent))
+        print(freeze(ROOT, args.dry_run, args.run_id))
 
 
 if __name__ == "__main__":

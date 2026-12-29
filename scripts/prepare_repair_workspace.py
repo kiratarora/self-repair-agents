@@ -41,10 +41,10 @@ def workspace_path(root, condition, dry_run, workspace_parent):
     return path
 
 
-def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=None):
+def repair_evidence(root, condition, dry_run, trajectory, metadata, evaluation_file=None):
     if condition not in REPAIRS:
-        raise ValueError("Only repair conditions can export workspaces")
-    trajectory, metadata = baseline_evidence(root, dry_run, run_id)
+        raise ValueError("Only repair conditions receive repair evidence")
+    files = {"trajectory.md": trajectory.read_bytes()}
     if condition == REPAIRS[1]:
         if evaluation_file is None:
             evaluation = trajectory.parent / "evaluation"
@@ -75,8 +75,15 @@ def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=N
             if isinstance(rows, list) and any(isinstance(row, dict) and
                                               "evaluator_note" in row for row in rows):
                 raise ValueError("Supply evaluation results without private dataset records")
+        files["evaluation_results" + evaluation_file.suffix] = evidence
     elif evaluation_file is not None:
         raise ValueError("The trajectory-only workspace accepts no evaluation file")
+    return files
+
+
+def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=None):
+    trajectory, metadata = baseline_evidence(root, dry_run, run_id)
+    evidence = repair_evidence(root, condition, dry_run, trajectory, metadata, evaluation_file)
     source = experiment_dir(root, condition) / "scaffolding"
     if inventory(source) != metadata["scaffold_files"]:
         raise ValueError("Repair workspace must start from the original scaffold")
@@ -85,12 +92,9 @@ def export(root, condition, dry_run, run_id, workspace_parent, evaluation_file=N
     try:
         copy_scaffold(source, target / "scaffolding")
         (target / "scaffolding/memory.md").write_bytes(b"")
-        shutil.copyfile(trajectory, target / "trajectory.md")
-        receipt = {"trajectory.md": sha(trajectory.read_bytes())}
-        if evaluation_file is not None:
-            name = "evaluation_results" + evaluation_file.suffix
-            (target / name).write_bytes(evidence)
-            receipt[name] = sha(evidence)
+        for name, contents in evidence.items():
+            (target / name).write_bytes(contents)
+        receipt = {name: sha(contents) for name, contents in evidence.items()}
         record = experiment_dir(root, condition) / "outputs" / ("mock" if dry_run else "live") / "exports" / run_id
         record.mkdir(parents=True, exist_ok=True)
         write_json(record / "evidence.json", receipt)

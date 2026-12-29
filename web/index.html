@@ -18,11 +18,10 @@
   <main class="shell">
     <section id="experiments-page" hidden>
       <div class="page-head">
-        <div><h1>Run experiments</h1><p>Run the questions, inspect the answers, then score each run.</p></div>
+        <div><h1>Run experiments</h1><p>Run the questions with the OpenAI API, then inspect and evaluate the answers.</p></div>
       </div>
       <div class="settings">
-        <fieldset class="mode-picker"><legend>Run mode</legend><div class="segments"><label><input type="radio" name="mode" value="mock" checked><span>Dry run</span></label><label><input type="radio" name="mode" value="live"><span>Live API</span></label></div></fieldset>
-        <label class="field" for="api-key"><span>OpenAI API key</span><input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="Unused in dry run" disabled></label>
+        <label class="field" for="api-key"><span>OpenAI API key</span><input id="api-key" type="password" spellcheck="false" autocomplete="off" placeholder="Enter your key for this job"></label>
         <div class="models"><span class="field-label">Models</span><p><strong id="task-model">—</strong> task agent <span class="sep">·</span> <strong id="judge-model">—</strong> judge</p></div>
       </div>
       <div id="notice" class="notice" role="status" hidden></div>
@@ -36,7 +35,6 @@
         <a class="btn primary" href="/#initial-card">Start a new run</a>
       </div>
       <div class="results-controls">
-        <label class="field">Show mode <select id="filter-mode"><option value="live" selected>Live API</option><option value="">All modes</option><option value="mock">Dry run</option></select></label>
         <label class="field">Condition <select id="filter-condition"><option value="">All conditions</option></select></label>
       </div>
       <div id="results-content"></div>

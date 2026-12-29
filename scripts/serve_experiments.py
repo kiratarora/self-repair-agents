@@ -31,22 +31,24 @@ class Console:
         self.lock = Lock()
         self.jobs = {}
 
-    def state(self, condition, dry):
+    def state(self, condition):
         if condition == INITIAL:
             return None
         try:
-            test_inputs(self.root, condition, read_json(self.root / "config.json"), dry)
+            test_inputs(self.root, condition, read_json(self.root / "config.json"), False)
         except (ValueError, OSError) as error:
             return str(error)
         return None
 
-    def read_run(self, condition, dry, run_id, detail=False):
-        folder = run_folder(self.root, condition, dry, run_id)
+    def read_run(self, condition, run_id, detail=False):
+        folder = run_folder(self.root, condition, False, run_id)
         metadata = read_json(folder / "run_metadata.json")
+        if metadata["dry_run"]:
+            raise ValueError("The web console shows live runs only.")
         answers = optional_json(folder / "answers.json")
         judge = optional_json(folder / "evaluation/judgments.json")
         summary = optional_json(folder / "evaluation/summary.json") if judge.get("status") == "complete" else {}
-        row = {"condition": condition, "dry": dry, "id": run_id,
+        row = {"condition": condition, "dry": False, "id": run_id,
                "model": metadata["model"], "started": metadata["start_time"],
                "status": metadata["status"], "answers": len(answers),
                "evaluation": judge.get("status", "ready" if metadata.get("answers_sha256") and
@@ -58,7 +60,7 @@ class Console:
             questions = []
             try:
                 dataset = (self.root / "dataset/initial_questions.json" if condition == INITIAL
-                           else comparison_dataset(self.root, dry))
+                           else comparison_dataset(self.root, False))
                 raw = dataset.read_bytes()
                 if sha(raw) == metadata["dataset_sha256"]:
                     questions = [{"id": item["id"], "question": item["prompt"]}
@@ -74,12 +76,11 @@ class Console:
     def overview(self):
         runs = []
         for condition in ALL_CONDITIONS:
-            for mode in ("mock", "live"):
-                for path in (experiment_dir(self.root, condition) / "outputs" / mode).glob("*/run_metadata.json"):
-                    try:
-                        runs.append(self.read_run(condition, mode == "mock", path.parent.name))
-                    except (OSError, ValueError, KeyError):
-                        continue
+            for path in (experiment_dir(self.root, condition) / "outputs/live").glob("*/run_metadata.json"):
+                try:
+                    runs.append(self.read_run(condition, path.parent.name))
+                except (OSError, ValueError, KeyError):
+                    continue
         with self.lock:
             jobs = [dict(job) for job in self.jobs.values()]
         return {"runs": sorted(runs, key=lambda row: row["started"], reverse=True),
@@ -87,27 +88,28 @@ class Console:
                 "task_model": read_json(self.root / "config.json")["model"],
                 "judge_model": read_json(self.root / "evaluator/config.json")["model"],
                 "judge_passes": read_json(self.root / "evaluator/config.json")["judge_passes"],
-                "blocked": {mode: {name: self.state(name, mode == "mock") for name in CONDITIONS}
-                            for mode in ("mock", "live")}}
+                "blocked": {"live": {name: self.state(name) for name in CONDITIONS}}}
 
     def start(self, payload):
-        condition, dry, action = (payload.get(key) for key in ("condition", "dry", "action"))
-        if condition not in ALL_CONDITIONS or type(dry) is not bool or action not in ("run", "evaluate"):
-            raise ValueError("Choose a valid condition, run mode, and action.")
-        if not dry and payload.get("confirm_live") is not True:
+        condition, action = payload.get("condition"), payload.get("action")
+        if payload.get("dry", False) is not False:
+            raise ValueError("The web console runs live experiments only.")
+        if condition not in ALL_CONDITIONS or action not in ("run", "evaluate"):
+            raise ValueError("Choose a valid condition and action.")
+        if payload.get("confirm_live") is not True:
             raise ValueError("Confirm use of your API credits before starting a live job.")
         key = payload.get("api_key", "")
         if not isinstance(key, str) or len(key) > 1024 or any(not c.isprintable() for c in key):
             raise ValueError("Invalid API key field.")
         key = key.strip()
-        if not dry and not (key or os.environ.get("OPENAI_API_KEY")):
+        if not (key or os.environ.get("OPENAI_API_KEY")):
             raise ValueError("Enter an OpenAI API key or set OPENAI_API_KEY before starting the server.")
         run_id = payload.get("id") or datetime.now(timezone.utc).strftime("run-%Y%m%d-%H%M%S-%f")
         if not isinstance(run_id, str):
             raise ValueError("Run ID must be text.")
-        folder = run_folder(self.root, condition, dry, run_id)
+        folder = run_folder(self.root, condition, False, run_id)
         if action == "run":
-            reason = self.state(condition, dry)
+            reason = self.state(condition)
             if reason:
                 raise ValueError(reason)
             if folder.exists():
@@ -115,15 +117,15 @@ class Console:
         else:
             if not (folder / "run_metadata.json").is_file():
                 raise ValueError("Complete a Q&A run before evaluating.")
-            if self.read_run(condition, dry, run_id)["evaluation"] != "ready":
+            if self.read_run(condition, run_id)["evaluation"] != "ready":
                 raise ValueError("Evaluation requires a completed, unevaluated Q&A run with structured answers.")
             if (folder / "evaluation").exists():
                 raise ValueError("This run already has an evaluation directory.")
         with self.lock:
             if any(job["status"] == "running" for job in self.jobs.values()):
                 raise ValueError("Another job is running. Wait for it to finish.")
-            job = {"condition": condition, "dry": dry, "id": run_id, "action": action, "status": "running"}
-            self.jobs[(condition, dry, run_id)] = job
+            job = {"condition": condition, "dry": False, "id": run_id, "action": action, "status": "running"}
+            self.jobs[(condition, run_id)] = job
             Thread(target=self.execute, args=(job, key), daemon=True).start()
             return dict(job)
 
@@ -134,10 +136,7 @@ class Console:
             args = [sys.executable, str(ROOT / "scripts" / script),
                     "--condition", job["condition"], "--run-id", job["id"]]
             env = os.environ.copy()
-            if job["dry"]:
-                args.append("--dry-run")
-                env.pop("OPENAI_API_KEY", None)
-            elif key:
+            if key:
                 env["OPENAI_API_KEY"] = key
             outcome = subprocess.run(args, cwd=self.root, env=env, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.DEVNULL, check=False)
@@ -182,9 +181,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/run":
                 params = parse_qs(url.query)
                 condition, mode, run_id = (params.get(key, [""])[0] for key in ("condition", "mode", "id"))
-                if condition not in ALL_CONDITIONS or mode not in {"mock", "live"}:
+                if condition not in ALL_CONDITIONS or mode != "live":
                     raise ValueError("Invalid condition or mode.")
-                return self.respond(200, self.server.console.read_run(condition, mode == "mock", run_id, True))
+                return self.respond(200, self.server.console.read_run(condition, run_id, True))
             self.respond(404, {"error": "Page not found."})
         except FileNotFoundError:
             self.respond(404, {"error": "Run record not found."})

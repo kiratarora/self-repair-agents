@@ -31,7 +31,6 @@ const key = $("#api-key");
 const notice = $("#notice");
 const selected = new Map();
 let state;
-let mode = "mock";
 let active = false;
 let refreshNumber = 0;
 let trackedJob;
@@ -84,7 +83,7 @@ function badge(label, tone = "") {
 }
 
 function runRows(condition) {
-  return (state?.runs || []).filter(row => row.condition === condition && row.dry === (mode === "mock"));
+  return (state?.runs || []).filter(row => row.condition === condition && !row.dry);
 }
 
 function activeRun(condition) {
@@ -92,11 +91,9 @@ function activeRun(condition) {
   return rows.find(row => row.id === selected.get(condition)) || rows[0];
 }
 
-function configureMode() {
-  key.disabled = mode === "mock";
-  key.placeholder = mode === "mock" ? "Unused in dry run" :
-    state?.key_configured ? "Optional override of environment key" : "Enter your key for this job";
-  if (key.disabled) key.value = "";
+function configureKey() {
+  key.placeholder = state?.key_configured ? "Optional override of environment key" :
+    "Enter your key for this job";
 }
 
 function renderCards() {
@@ -104,7 +101,7 @@ function renderCards() {
   const working = active || state.jobs.some(job => job.status === "running");
   for (const [condition, card] of Object.entries(elements)) {
     const rows = runRows(condition);
-    const pending = state.jobs.find(job => job.condition === condition && job.dry === (mode === "mock") &&
+    const pending = state.jobs.find(job => job.condition === condition && !job.dry &&
       job.status === "running");
     const creating = pending?.action === "run" && selected.get(condition) === pending.id &&
       !rows.some(row => row.id === pending.id);
@@ -131,7 +128,7 @@ function renderCards() {
     }
     picker.disabled = creating || !rows.length;
     picker.value = run?.id || "";
-    const blocked = state.blocked[mode][condition];
+    const blocked = state.blocked.live[condition];
     const tag = pending ? ["Running", "good"] : blocked ? ["Locked", "warn"] :
       run?.evaluation === "complete" ? ["Scored", "good"] :
       run?.status === "complete" ? ["Q&A complete", "good"] : ["Ready", ""];
@@ -185,7 +182,7 @@ async function refresh() {
     } else {
       $("#task-model").textContent = state.task_model;
       $("#judge-model").textContent = state.judge_model;
-      if (changed) configureMode();
+      if (changed) configureKey();
       renderCards();
     }
     if (changed && currentDetail) showDetail(currentDetail.run, currentDetail.view, true).catch(showError);
@@ -197,16 +194,15 @@ async function refresh() {
 
 async function launch(condition, action, row) {
   if (active) return;
-  const dry = mode === "mock";
-  if (!dry && !window.confirm(action === "run"
+  if (!window.confirm(action === "run"
       ? "Run this condition with your OpenAI API credits?"
       : "Run the evaluator with your OpenAI API credits?")) return;
   active = true;
   renderCards();
   try {
-    const payload = {condition, action, dry, confirm_live: !dry};
+    const payload = {condition, action, dry: false, confirm_live: true};
     if (action === "evaluate") payload.id = row.id;
-    if (!dry && key.value) payload.api_key = key.value;
+    if (key.value) payload.api_key = key.value;
     key.value = "";
     const job = await api("/api/jobs", {method: "POST",
       headers: {"Content-Type": "application/json", "X-Experiment-Console": "1"},
@@ -249,10 +245,9 @@ function table(labels, rows) {
 }
 
 function renderResults() {
-  const modeFilter = $("#filter-mode").value;
   const conditionFilter = $("#filter-condition").value;
   const rows = (state?.runs || []).filter(run =>
-    (!modeFilter || modeFilter === (run.dry ? "mock" : "live")) &&
+    !run.dry &&
     (!conditionFilter || conditionFilter === run.condition));
   const content = $("#results-content");
   if (!rows.length) {
@@ -263,7 +258,6 @@ function renderResults() {
     ["Condition", "Run", "Q&A", "Evaluation", "Accuracy", "Completion", "Verification", "Details"],
     rows.map(run => {
       const title = node("div", names[run.condition]);
-      title.append(node("small", run.dry ? "Dry run" : "Live API"));
       const {name, date} = runLabel(run);
       const record = node("div", name);
       if (date) record.append(node("small", date));
@@ -287,13 +281,13 @@ function renderResults() {
 }
 
 async function showDetail(run, view, update = false) {
-  const params = new URLSearchParams({condition: run.condition, mode: run.dry ? "mock" : "live", id: run.id});
+  const params = new URLSearchParams({condition: run.condition, mode: "live", id: run.id});
   const data = await api(`/api/run?${params}`);
   if (update && (!dialog.open || currentDetail?.view !== view || currentDetail.run.id !== run.id)) return;
   currentDetail = {run, view};
   const content = $("#detail-content");
   const existing = update ? Array.from(content.querySelectorAll("details"), e => e.open) : [];
-  $("#detail-meta").textContent = `${names[run.condition]} · ${savedRunLabel(run)} · ${run.dry ? "Dry run" : "Live API"}`;
+  $("#detail-meta").textContent = `${names[run.condition]} · ${savedRunLabel(run)}`;
   $("#detail-title").textContent = view === "qa" ? "Questions & answers" : "Evaluation scores";
   content.replaceChildren();
   if (view === "qa") {
@@ -309,8 +303,7 @@ async function showDetail(run, view, update = false) {
       content.append(details);
     });
   } else {
-    content.append(node("p", data.dry ? "Mock scores for checking the workflow." :
-      `${data.judgments} judgments · ${data.judge_model}`, "detail-note"));
+    content.append(node("p", `${data.judgments} judgments · ${data.judge_model}`, "detail-note"));
     const grid = node("div", undefined, "score-grid");
     for (const [name, label] of Object.entries(metrics)) {
       const item = node("div", undefined, "score-box");
@@ -331,7 +324,6 @@ $(isResults ? "#results-nav" : "#run-nav").setAttribute("aria-current", "page");
 $(isResults ? "#results-page" : "#experiments-page").hidden = false;
 if (isResults) {
   for (const [value, label] of Object.entries(names)) $("#filter-condition").add(new Option(label, value));
-  $("#filter-mode").addEventListener("change", renderResults);
   $("#filter-condition").addEventListener("change", renderResults);
 } else {
   for (const [condition, card] of Object.entries(elements)) {
@@ -346,15 +338,6 @@ if (isResults) {
       const row = activeRun(condition);
       if (action === "run" || action === "evaluate") launch(condition, action, row);
       else showDetail(row, action).catch(showError);
-    });
-  }
-  for (const radio of document.querySelectorAll("input[name=mode]")) {
-    radio.addEventListener("change", () => {
-      mode = radio.value;
-      selected.clear();
-      configureMode();
-      message("");
-      renderCards();
     });
   }
 }

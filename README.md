@@ -44,11 +44,11 @@ From the repository root, start the browser interface and open
 python3 scripts/serve_experiments.py
 ```
 
-The console starts in **Dry run** mode. Select **Start new Q&A run** on the Initial run card. The new run appears in **Saved run** and is selected automatically. Then select **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page shows live runs by default. Use the filters to see dry runs or a specific condition.
+Select **Start new Q&A run** on the Initial run card. The new run appears in **Saved run** and is selected automatically. Then select **View Q&A** to review the transcript. Use **Run evaluation** and **View scores** for that run. The **Saved run** dropdown displays when each run started and keeps any custom name supplied with `--run-id`. The **Results** page shows live runs and can filter by condition.
 
-For live runs, install the SDK as described above, switch to **Live API**, and confirm each paid action. You can enter your own OpenAI key for a single job or export `OPENAI_API_KEY` in the terminal before starting the console. An entered key is cleared from the page after submission and used only in the job's process environment. The console does not save it to disk or browser storage. The server listens only on loopback. Each collaborator should run their own copy.
+Install the SDK as described above and confirm each paid action. The console only starts live runs. The offline commands below are available from the terminal. You can enter your own OpenAI key for a single job or export `OPENAI_API_KEY` in the terminal before starting the console. An entered key is cleared from the page after submission and used only in the job's process environment. The console does not save it to disk or browser storage. The server listens only on loopback. Each collaborator should run their own copy.
 
-The console calls the same Python scripts and writes the same run records as the CLI. Held-out controls use the same freeze and dataset checks. In dry mode, the comparison uses mock snapshots and the initial dataset as a fixture. Prepare repair workspaces and freeze the results using the CLI. Make scaffold changes in the external repair workspace before freezing, then start a new run to capture new results.
+The console calls the same Python scripts and writes the same run records as the CLI. Held-out controls use the same freeze and dataset checks. Prepare repair workspaces and freeze the results using the CLI. Make scaffold changes in the external repair workspace before freezing, then start a new run to capture new results.
 
 ## Run offline now
 

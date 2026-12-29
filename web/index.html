@@ -62,10 +62,16 @@
       <div id="results-content"></div>
     </section>
     <section id="compare-page" hidden>
-      <div class="page-head">
-        <h1>Compare runs</h1>
-        <p>Compare repeated runs or inspect a single scored run.</p>
+      <div class="page-head results-head">
+        <div><h1>Compare runs</h1><p>Compare repeated runs or inspect a single scored run.</p></div>
+        <div class="compare-export">
+          <label class="field">Figure format
+            <select id="figure-format"><option value="svg">SVG (vector)</option><option value="png">PNG (high resolution)</option></select>
+          </label>
+          <button class="btn primary" id="download-figure" type="button" disabled>Download figure</button>
+        </div>
       </div>
+      <p id="figure-error" class="notice error" role="status" hidden></p>
       <div class="comparison-layout">
         <section class="comparison-picker" aria-labelledby="comparison-choices">
           <h2 id="comparison-choices">Experiments</h2>

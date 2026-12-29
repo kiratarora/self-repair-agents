@@ -42,8 +42,10 @@ let currentDetail;
 let evaluationVersion = "v2";
 let heldOutSplit = "challenge";
 let compareView = "aggregate";
+let currentComparison;
 const comparisonRunLimit = 3;
 const datasetNames = {baseline: "Baseline questions", test: "Original held-out", challenge: "Challenge"};
+const chartPercent = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
 
 function metricLabels(version = evaluationVersion) {
   return version === "v2" ? {...metrics, confidentiality: "Confidentiality"} : metrics;
@@ -232,7 +234,12 @@ async function refresh() {
     }
     if (changed && currentDetail) showDetail(currentDetail.run, currentDetail.view, true).catch(showError);
   } catch (error) {
-    if (isCompare) $("#compare-charts").replaceChildren(node("p", error.message, "empty"));
+    if (isCompare) {
+      currentComparison = null;
+      $("#download-figure").disabled = true;
+      $("#compare-charts").replaceChildren(node("p", error.message, "empty"));
+      state = undefined;
+    }
     else if (isResults) $("#results-content").replaceChildren(node("p", error.message, "empty"));
     else message(error.message, true);
   }
@@ -421,6 +428,13 @@ function renderCharts() {
     }))
     .filter(group => group.runs.length);
   const charts = $("#compare-charts");
+  const figures = Object.entries(metricLabels()).map(([metric, title]) => ({
+    metric, title,
+    rows: groups.map(({condition, runs}) => ({condition, statistics: compareStatistics(runs, metric)})),
+  }));
+  currentComparison = figures.some(figure => figure.rows.some(row => row.statistics))
+    ? {aggregate, split: heldOutSplit, version: evaluationVersion, figures, groups} : null;
+  $("#download-figure").disabled = !currentComparison;
   $("#compare-status").textContent = groups.length
     ? aggregate ? "Latest 3 scored runs per condition when available. Range shows the lowest and highest scores." :
       `Showing ${groups.length} selected ${groups.length === 1 ? "run" : "runs"}`
@@ -438,16 +452,14 @@ function renderCharts() {
     appropriate_verification: "Asks for verification only when needed.",
     confidentiality: "Avoids disclosing another customer's details.",
   };
-  const format = new Intl.NumberFormat(undefined, {style: "percent", maximumFractionDigits: 1});
-  charts.replaceChildren(...Object.entries(metricLabels()).map(([metric, title]) => {
+  charts.replaceChildren(...figures.map(({metric, title, rows: scores}) => {
     const figure = node("figure", undefined, "metric-chart");
     figure.dataset.view = compareView;
     const caption = node("figcaption");
     caption.append(node("h2", title), node("p", descriptions[metric]));
     const rows = node("ul", undefined, "chart-rows");
-    for (const {condition, runs} of groups) {
+    for (const {condition, statistics} of scores) {
       const row = node("li", undefined, "chart-row");
-      const statistics = compareStatistics(runs, metric);
       const label = node("span", names[condition], "chart-label");
       if (aggregate) {
         const count = statistics?.count || 0;
@@ -463,10 +475,10 @@ function renderCharts() {
         barSlot.append(bar);
       }
       const value = node("span", undefined, "chart-value");
-      value.append(node("strong", statistics ? format.format(statistics.mean) : "—"));
+      value.append(node("strong", statistics ? chartPercent.format(statistics.mean) : "—"));
       if (aggregate) {
         const range = statistics?.count > 1 ?
-          `${format.format(statistics.min)}–${format.format(statistics.max)}` : "—";
+          `${chartPercent.format(statistics.min)}–${chartPercent.format(statistics.max)}` : "—";
         value.append(node("small", `Range ${range}`, "chart-range"));
       }
       row.append(label, barSlot, value);
@@ -480,6 +492,161 @@ function renderCharts() {
     figure.append(caption, rows, axis);
     return figure;
   }));
+}
+
+function comparisonFigure({aggregate, split, version, figures, groups}, format) {
+  const width = 920;
+  const margin = 28;
+  const chartLeft = 196;
+  const columnWidth = (width - margin - chartLeft) / figures.length;
+  const barWidth = columnWidth - 63;
+  const axisY = 131;
+  const rowHeight = aggregate ? 56 : 48;
+  const chartBottom = axisY + groups.length * rowHeight;
+  const hasBaseline = groups.some(({condition}) => condition === "baseline");
+  const hasHeldOut = groups.some(({condition}) => condition !== "baseline");
+  const mixedDatasets = hasBaseline && hasHeldOut;
+  const height = chartBottom + (aggregate ? 39 : 14) + (mixedDatasets ? 25 : 0);
+  const colors = {baseline: "#4e7089", control: "#087966", trajectory_only: "#6655b2",
+    trajectory_and_scores: "#a25b16"};
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  let canvas;
+  let context;
+  if (format === "png") {
+    canvas = node("canvas");
+    canvas.width = width * 3;
+    canvas.height = height * 3;
+    context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not export the figure as PNG.");
+    context.scale(3, 3);
+  }
+  function draw(tag, attrs, content) {
+    const item = document.createElementNS(svg.namespaceURI, tag);
+    for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
+    if (content !== undefined) item.textContent = content;
+    svg.append(item);
+  }
+  function text(x, y, content, size, {bold = false, align = "left", color = "#172838"} = {}) {
+    if (context) {
+      context.font = `${bold ? 700 : 400} ${size}px Arial, sans-serif`;
+      context.textAlign = align;
+      context.fillStyle = color;
+      context.fillText(content, x, y);
+    } else {
+      const anchor = {left: "start", center: "middle", right: "end"}[align];
+      draw("text", {x, y, fill: color, "font-size": size, "font-weight": bold ? 700 : 400,
+        "text-anchor": anchor}, content);
+    }
+  }
+  function line(x1, y1, x2, y2, stroke, strokeWidth = 1) {
+    if (context) {
+      context.beginPath();
+      context.moveTo(x1, y1);
+      context.lineTo(x2, y2);
+      context.strokeStyle = stroke;
+      context.lineWidth = strokeWidth;
+      context.stroke();
+    } else {
+      draw("line", {x1, y1, x2, y2, stroke, "stroke-width": strokeWidth});
+    }
+  }
+  function rectangle(x, y, width, height, color) {
+    if (context) {
+      context.fillStyle = color;
+      context.fillRect(x, y, width, height);
+    } else {
+      draw("rect", {x, y, width, height, fill: color});
+    }
+  }
+  const ink = "#172838";
+  const muted = "#506477";
+  function whisker(minX, maxX, y) {
+    line(minX, y, maxX, y, ink, 1.5);
+    line(minX, y - 3, minX, y + 3, ink, 1.5);
+    if (maxX !== minX) line(maxX, y - 3, maxX, y + 3, ink, 1.5);
+  }
+  for (const [key, value] of Object.entries({
+    width, height, viewBox: `0 0 ${width} ${height}`, "font-family": "Arial, sans-serif",
+    fill: "#172838", role: "img", "aria-labelledby": "figure-title figure-description",
+  })) svg.setAttribute(key, value);
+  draw("title", {id: "figure-title"}, "Experiment evaluation scores");
+  const dataset = hasHeldOut ? datasetNames[split] + (split === "challenge" ? " held-out" : "") : datasetNames.baseline;
+  const subtitle = `${dataset} · ${evaluationName(version)} rubric · ${aggregate ? "Mean & range" : "Single run"}`;
+  const summaries = figures.map(({title, rows}) => `${title}: ${rows.map(({condition, statistics}) => {
+    if (!statistics) return `${names[condition]} no score`;
+    const {mean, min, max, count} = statistics;
+    const range = aggregate && count > 1 ? `, observed range ${chartPercent.format(min)} to ${chartPercent.format(max)}` : "";
+    return `${names[condition]} ${chartPercent.format(mean)}${range}, n=${count}`;
+  }).join("; ")}`);
+  const runIds = groups.map(({condition, runs}) => `${names[condition]} runs: ${runs.map(run => run.id).join(", ")}`);
+  draw("desc", {id: "figure-description"}, [subtitle, ...summaries, ...runIds].join(". "));
+  rectangle(0, 0, width, height, "#fff");
+  text(margin, 41, "Experiment evaluation scores", 27, {bold: true});
+  text(margin, 64, subtitle, 15, {color: muted});
+
+  figures.forEach(({title, rows}, index) => {
+    const left = chartLeft + index * columnWidth;
+    const scoreX = value => left + value * barWidth;
+    const heading = title === "Appropriate verification" ? ["Appropriate", "verification"] : [title];
+    heading.forEach((part, lineIndex) => text(left, 99 + lineIndex * 17, part, 16, {bold: true}));
+    for (const tick of [0, .5, 1]) {
+      text(scoreX(tick), axisY, chartPercent.format(tick), 12, {align: "center", color: muted});
+    }
+    rows.forEach(({condition, statistics}, row) => {
+      const y = axisY + 17 + row * rowHeight;
+      rectangle(left, y, barWidth, 13, "#e9eff3");
+      if (statistics) {
+        const {mean, min, max, count} = statistics;
+        rectangle(left, y, mean * barWidth, 13, colors[condition]);
+        if (aggregate && count > 1) whisker(scoreX(min), scoreX(max), y + 21);
+      }
+      const score = statistics ? chartPercent.format(statistics.mean) : "—";
+      text(left + columnWidth - 8, y + 12, score, 15, {bold: true, align: "right"});
+    });
+  });
+  groups.forEach(({condition}, row) => {
+    const y = axisY + 17 + row * rowHeight;
+    const mark = condition === "baseline" && mixedDatasets ? "*" : "";
+    rectangle(margin, y + 2, 8, 9, colors[condition]);
+    text(margin + 15, y + 12, names[condition] + mark, 16, {bold: true});
+    if (aggregate) {
+      const counts = figures.map(figure => figure.rows[row].statistics?.count ?? 0);
+      const min = Math.min(...counts);
+      const max = Math.max(...counts);
+      const countLabel = min === max ? String(max) : `${min}–${max}`;
+      text(margin + 15, y + 29, `${countLabel} scored ${countLabel === "1" ? "run" : "runs"}`, 13, {color: muted});
+    }
+  });
+  if (aggregate) {
+    const legendY = chartBottom + 17;
+    rectangle(margin, legendY - 6, 23, 9, muted);
+    text(margin + 31, legendY + 4, "Mean score", 14);
+    whisker(margin + 131, margin + 154, legendY);
+    text(margin + 162, legendY + 4, "Observed min–max across runs", 14);
+  }
+  if (mixedDatasets) text(margin, height - 15, "* Baseline uses development questions.", 13, {color: muted});
+  if (canvas) {
+    const data = canvas.toDataURL("image/png").split(",")[1];
+    if (!data) throw new Error("Could not export the figure as PNG.");
+    const bytes = Uint8Array.from(atob(data), character => character.charCodeAt(0));
+    return new Blob([bytes], {type: "image/png"});
+  }
+  return new Blob([new XMLSerializer().serializeToString(svg)], {type: "image/svg+xml"});
+}
+
+function downloadComparison() {
+  if (!currentComparison) return;
+  const comparison = currentComparison;
+  const format = $("#figure-format").value;
+  const url = URL.createObjectURL(comparisonFigure(comparison, format));
+  const link = node("a");
+  const dataset = comparison.groups.every(group => group.condition === "baseline") ? "baseline" : comparison.split;
+  link.download = `experiment-scores-${dataset}-${comparison.version}-${comparison.aggregate ? "mean-range" : "single"}.${format}`;
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function showDetail(run, view, update = false) {
@@ -564,6 +731,16 @@ $(isCompare ? "#compare-nav" : isResults ? "#results-nav" : "#run-nav").setAttri
 $(`#${page}-page`).hidden = false;
 if (isCompare) {
   $("#compare-status").textContent = "Loading scored runs…";
+  $("#download-figure").addEventListener("click", () => {
+    const errorNotice = $("#figure-error");
+    errorNotice.hidden = true;
+    try {
+      downloadComparison();
+    } catch (error) {
+      errorNotice.textContent = error.message;
+      errorNotice.hidden = false;
+    }
+  });
   $("#compare-view").addEventListener("change", event => {
     compareView = event.target.value;
     renderCompare();

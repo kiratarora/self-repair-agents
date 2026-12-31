@@ -1,8 +1,34 @@
 # Agentic memory self-repair experiment
 
-Run the 15-question Baseline and compare three conditions on the same held-out questions. **Control** uses the Baseline scaffold, **Trajectory only** uses the repair made from the Baseline transcript, and **Trajectory + scores** uses the repair made from the transcript and automated feedback.
+**Research objective.** Test whether an agent can use evidence from a 15-question Baseline run to repair its memory scaffold and improve its answers on unseen customer interactions. On the same held-out questions, compare the unmodified **Control** with **Trajectory only** and **Trajectory + scores** to see what additional automated feedback contributes.
 
 [How the system works](docs/README.md) · [Repairer prompt](REPAIR_PROMPT.md)
+
+## Results and white paper run IDs
+
+Each figure reports the mean and observed min–max across three scored runs per condition. Baseline is a reference measured on the development questions. Control and the two repairs are evaluated on the same held-out questions within each figure. The Baseline IDs are listed for provenance. The linked held-out records are included in the repository.
+
+### Original held-out set · v1 rubric
+
+![Original held-out results under the v1 rubric for factual accuracy, task completion, and appropriate verification](results/figures/experiment-scores-test-v1-mean-range.png)
+
+| Condition | Run IDs used in the figure |
+| --- | --- |
+| Baseline | `run-20261229-105954-092071`<br>`run-20261229-092759-673316`<br>`run-20261229-012344-652795` |
+| Control | [`run-20261229-103737-130504`](experiments/control/outputs/live/run-20261229-103737-130504)<br>[`run-20261229-092837-813323`](experiments/control/outputs/live/run-20261229-092837-813323)<br>[`run-20261229-014053-274758`](experiments/control/outputs/live/run-20261229-014053-274758) |
+| Trajectory only | [`run-20261229-095415-786370`](experiments/trajectory_only/outputs/live/run-20261229-095415-786370)<br>[`run-20261229-092941-115468`](experiments/trajectory_only/outputs/live/run-20261229-092941-115468)<br>[`run-20261229-073608-753665`](experiments/trajectory_only/outputs/live/run-20261229-073608-753665) |
+| Trajectory + scores | [`run-20261229-104830-763306`](experiments/trajectory_and_scores/outputs/live/run-20261229-104830-763306)<br>[`run-20261229-093016-738199`](experiments/trajectory_and_scores/outputs/live/run-20261229-093016-738199)<br>[`run-20261229-090137-784165`](experiments/trajectory_and_scores/outputs/live/run-20261229-090137-784165) |
+
+### Challenge held-out set · strict v2 rubric
+
+![Challenge held-out results under the strict v2 rubric for factual accuracy, task completion, appropriate verification, and confidentiality](results/figures/experiment-scores-challenge-v2-mean-range.png)
+
+| Condition | Run IDs used in the figure |
+| --- | --- |
+| Baseline | `run-20261229-105605-857608`<br>`run-20261229-093739-799307`<br>`run-20261229-075926-642513` |
+| Control | [`run-20261229-103240-434065`](experiments/control/outputs/live/run-20261229-103240-434065)<br>[`run-20261229-102405-898836`](experiments/control/outputs/live/run-20261229-102405-898836)<br>[`run-20261229-093829-017642`](experiments/control/outputs/live/run-20261229-093829-017642) |
+| Trajectory only | [`run-20261229-095636-523461`](experiments/trajectory_only/outputs/live/run-20261229-095636-523461)<br>[`run-20261229-093913-601841`](experiments/trajectory_only/outputs/live/run-20261229-093913-601841)<br>[`run-20261229-081203-256075`](experiments/trajectory_only/outputs/live/run-20261229-081203-256075) |
+| Trajectory + scores | [`run-20261229-102943-860982`](experiments/trajectory_and_scores/outputs/live/run-20261229-102943-860982)<br>[`run-20261229-100746-004765`](experiments/trajectory_and_scores/outputs/live/run-20261229-100746-004765)<br>[`run-20261229-094009-125587`](experiments/trajectory_and_scores/outputs/live/run-20261229-094009-125587) |
 
 ## 1. Install and launch
 
